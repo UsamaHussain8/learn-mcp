@@ -57,7 +57,11 @@ npm test
 
 ## Connect it
 
-- **claude.ai and Claude Desktop:** Customize → Connectors → **+ Add** → **Add custom connector**, paste the URL, choose **No sign in**. In a chat, turn it on under **+ → Connectors**.
-- **ChatGPT:** chatgpt.com/plugins → **+** → **Add custom MCP server**, paste the URL, choose **No authentication**, then **Create as a plugin** and install it. In a chat, type **@** and pick it.
+- **claude.ai and Claude Desktop:** Plugins → Connectors → **Add** → **Add custom connector**, paste the URL, choose **No sign in**. In a chat, turn it on under **+ → Connectors**.
+- **ChatGPT:** chatgpt.com/plugins → **Add** → **Add custom MCP server**, paste the URL, choose **No authentication**, then **Create as a plugin** and install it. In a chat, type **@** and pick it.
 
 Screenshots of `greet` being called are in `claude.png` and `chatgpt.png`.
+
+## Reflection
+
+In this step, I learnt how to create an MCP server using TS and deploy it on Cloudflare using npx wrangler. I also picked up the new way to add connectors in Claude.ai and ChatGPT, and how to add our own connectors. Deploying on Cloudflare was the hard step and it was new for me. I managed to scrape through by following Claude's instructions and some experimentation with the Cloudflare dashboard. I also picked up the new method to connect MCP servers/connectors to Claude and ChatGPT, as the guide was still old (completed this step before the release of the fork describing platform changes) and eventually discovered by following the web app.
