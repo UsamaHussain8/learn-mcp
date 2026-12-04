@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-02",
+  "main": "src/index.ts",
+  // Node.js compatibility is on by default for dates from 2026-08-04,
+  // so there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-02",
+  "observability": { "enabled": true },
+  // The notes live in Workers KV, so every copy of the Worker sees the same notes.
+  // Create the namespace with `npx wrangler kv namespace create learn-mcp-step-02-notes`
+  // and paste the id it prints in place of the placeholder below.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "74f7fa7c42474bad832e183bb08d48cd"
+    }
+  ]
+}
