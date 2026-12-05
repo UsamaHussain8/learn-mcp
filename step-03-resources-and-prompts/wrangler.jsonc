@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-03",
+  // Your own Cloudflare account, so wrangler deploys here without asking.
+  "account_id": "83f74695f68b4adc525864cf42578542",
+  "main": "src/index.ts",
+  // Node.js compatibility is on by default for dates from 2026-08-04,
+  // so there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true },
+  // The notes live in Workers KV, so every copy of the Worker sees the same notes.
+  // Step 3's own namespace (learn-mcp-step-03-notes), never step 2's, so the
+  // step 2 Worker keeps its notes while it is graded.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "300cfe6a44fe46f18edf006b83156689"
+    }
+  ]
+}
