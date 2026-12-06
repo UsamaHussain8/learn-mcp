@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
+# Generate a secret with: npx auth secret   (or: openssl rand -base64 32)
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+# Local URL, so the OAuth issuer and /mcp resource match `wrangler dev`.
+BETTER_AUTH_URL=http://localhost:8787

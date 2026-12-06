@@ -1,0 +1,73 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { env } from "cloudflare:workers";
+import { z } from "zod";
+import type { Caller } from "../auth/caller";
+import { listCompanyMembers } from "../auth/companies";
+import { toolError } from "./errors";
+
+const ListCompanyMembersInput = z.object({
+  limit: z
+    .number()
+    .int()
+    .min(1, { error: "limit must be at least 1." })
+    .max(100, { error: "limit can be at most 100. Use nextCursor to get more members." })
+    .default(50)
+    .describe("How many members to return in this page, 1 to 100. Defaults to 50."),
+  cursor: z
+    .string()
+    .regex(/^\d{1,6}$/, { error: "cursor must be the nextCursor from a previous list_company_members call." })
+    .optional()
+    .describe("The nextCursor from a previous list_company_members call, to get the next page."),
+});
+
+const Member = z.object({
+  userId: z.string().describe("The member's user id."),
+  name: z.string().describe("The member's name."),
+  email: z.string().describe("The member's email address."),
+  role: z.string().describe("Their role in the company: admin or member."),
+  joinedAt: z.string().describe("When they joined the company."),
+});
+
+const ListCompanyMembersOutput = z.object({
+  members: z.array(Member).describe("This page of the company's members, oldest first."),
+  nextCursor: z.string().optional().describe("Pass this as cursor to get the next page. Missing on the last page."),
+});
+
+export function registerListCompanyMembers(server: McpServer, caller: Caller): void {
+  server.registerTool(
+    "list_company_members",
+    {
+      title: "List company members",
+      description:
+        "List the people in the signed-in user's company, with their name, email and role. " +
+        "Only company admins may use this; for anyone else it returns a 403 Forbidden error.",
+      inputSchema: ListCompanyMembersInput,
+      outputSchema: ListCompanyMembersOutput,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ limit, cursor }) => {
+      // The role was read from D1 on this request (src/auth/caller.ts), so a
+      // demoted admin is refused on their very next call.
+      if (caller.role !== "admin") {
+        return toolError(
+          "403 Forbidden: only company admins can list company members, and you are a member. " +
+            "Ask an admin of your company if you need this list.",
+        );
+      }
+      try {
+        const offset = cursor ? Number(cursor) : 0;
+        const page = await listCompanyMembers(env.DB, caller.orgId, { limit, offset });
+        const output = { members: page.members, ...(page.hasMore ? { nextCursor: String(offset + limit) } : {}) };
+        const lines = page.members.map((m) => `- ${m.name} <${m.email}> (${m.role})`);
+        const more = page.hasMore ? "\nMore members exist: call list_company_members again with the nextCursor." : "";
+        return {
+          content: [{ type: "text", text: `${page.members.length} member(s):\n${lines.join("\n")}${more}` }],
+          structuredContent: output,
+        };
+      } catch (err) {
+        console.error(JSON.stringify({ tool: "list_company_members", error: err instanceof Error ? err.message : String(err) }));
+        return toolError("The company directory couldn't be read just now. Try the same call again in a moment.");
+      }
+    },
+  );
+}
