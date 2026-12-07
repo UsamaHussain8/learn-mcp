@@ -1,0 +1,26 @@
+# Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
+# Generate a secret with: npx auth secret   (or: openssl rand -base64 32)
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+# Local URL, so the OAuth issuer and /mcp resource match `wrangler dev`.
+BETTER_AUTH_URL=http://localhost:8787
+# Your Neon dev branch's direct connection string (Neon console: Connect, with
+# connection pooling off). `npm run dev` and `npm run db:migrate` use it.
+DATABASE_URL=postgresql://USER:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+
+# Two more git-ignored files, kept apart from .dev.vars because wrangler dev
+# hands everything in .dev.vars to the Worker:
+#
+# .dev.vars.step-05  read by `npm run db:migrate:step-05`, for the branch the
+#                    deployed Worker uses (which gets the same value through
+#                    `wrangler secret put DATABASE_URL`):
+#   DATABASE_URL=postgresql://USER:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#
+# .dev.vars.test     read by `npm test`, which makes a database for the run,
+#                    migrates it, runs the tests and deletes it. Fill in ONE option:
+#   A (recommended): a throwaway Neon branch per run, made from the project's
+#   default branch. API key: Neon console, Account settings, API keys.
+#   Project ID: Project settings.
+#     NEON_API_KEY=
+#     NEON_PROJECT_ID=
+#   B: a local Postgres you run, with a role that may CREATE DATABASE.
+#     TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@localhost:5432/postgres

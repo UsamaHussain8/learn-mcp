@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-05",
+  // Your own Cloudflare account, so wrangler deploys here without asking.
+  "account_id": "83f74695f68b4adc525864cf42578542",
+  "main": "src/index.ts",
+  // Better Auth imports "zod/v4" while our code and the MCP SDK import "zod".
+  // Both are the same Zod 4, but esbuild would bundle them as two copies, and
+  // the Worker then fails at startup with "ZodLazy is not a constructor".
+  // The alias makes the bundle use one copy.
+  "alias": { "zod/v4": "zod" },
+  // Node.js compatibility is on by default for dates from 2026-08-04,
+  // so there is no nodejs_compat flag. pg relies on it (and on TCP sockets).
+  "compatibility_date": "2026-12-06",
+  "observability": { "enabled": true },
+  // Serve the Worker at learn-mcp-step-05.<you>.workers.dev: the URL the
+  // connectors use and the one BETTER_AUTH_URL names.
+  "workers_dev": true,
+  // No per-version preview URLs. They would be extra public addresses with the
+  // same data, and sign-in can't work on them anyway, because the OAuth issuer
+  // and /mcp resource are tied to BETTER_AUTH_URL.
+  "preview_urls": false,
+  // Public settings. BETTER_AUTH_URL is this Worker's own address: Better Auth
+  // builds the issuer, the OAuth endpoints and the /mcp resource URL from it.
+  // .dev.vars overrides it with http://localhost:8787 for `npm run dev`.
+  // Secrets are never here (see .dev.vars.example):
+  // - BETTER_AUTH_SECRET signs sessions and the sign-in pages' OAuth query.
+  // - DATABASE_URL is the Neon step-05 branch's connection string
+  //   (`wrangler secret put DATABASE_URL`). Step 6 replaces it with Hyperdrive.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-05.usamahussain.workers.dev"
+  },
+  // Better Auth's own database: users, sessions, OAuth clients, companies and
+  // members. Auth data only: business data lives in Neon Postgres from this step.
+  // Step 5's own database (learn-mcp-step-05-auth), never shared with another step.
+  // There is no KV binding any more: the notes from steps 2 to 4 are replaced
+  // by sales data in Neon.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-05-auth",
+      "database_id": "01b74c25-9c35-4369-9fa5-9ceaeee6c7d4",
+      // Better Auth's generated SQL goes here, applied with `wrangler d1 migrations apply`.
+      "migrations_dir": "migrations"
+    }
+  ]
+}
