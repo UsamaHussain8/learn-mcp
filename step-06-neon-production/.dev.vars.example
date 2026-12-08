@@ -1,0 +1,39 @@
+# Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
+# Generate a secret with: npx auth secret   (or: openssl rand -base64 32)
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+# Local URL, so the OAuth issuer and /mcp resource match `wrangler dev`.
+BETTER_AUTH_URL=http://localhost:8787
+#
+# No database string here. wrangler dev hands everything in .dev.vars to the
+# Worker, and from step 6 the Worker reaches Neon only through its HYPERDRIVE
+# binding, signed in as stockroom_connector. The strings live in these
+# git-ignored files instead:
+#
+# .env               read by wrangler itself (not given to the Worker while
+#                    .dev.vars exists). `npm run dev` connects the HYPERDRIVE
+#                    binding to this string: the CONNECTOR role on the
+#                    step-06-dev branch, direct (Neon's pooler off), password
+#                    included:
+#   CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_connector:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#
+# .dev.vars.step-06-dev  read by `npm run db:migrate:dev` and `npm run db:seed:dev`:
+#                    the OWNER's direct string for the step-06-dev branch.
+#   OWNER_DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#
+# .dev.vars.step-06  read by `npm run db:migrate:step-06` and `npm run db:seed:step-06`:
+#                    the OWNER's direct string for the step-06 branch (production).
+#                    The deployed Worker never sees it: it uses Hyperdrive, whose
+#                    config holds the connector's string for this branch.
+#   OWNER_DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#
+# .dev.vars.test     read by `npm test`, which makes a database for the run,
+#                    migrates it as the owner, gives stockroom_connector a
+#                    password for that run, points the HYPERDRIVE binding at it
+#                    as the connector, runs the tests and deletes it. Fill in ONE option:
+#   A (recommended): a throwaway Neon branch per run, made from the project's
+#   default branch. API key: Neon console, Account settings, API keys.
+#   Project ID: Project settings.
+#     NEON_API_KEY=
+#     NEON_PROJECT_ID=
+#   B: a local Postgres you run, with a role that may CREATE DATABASE and CREATE ROLE.
+#     TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@localhost:5432/postgres
