@@ -1,0 +1,23 @@
+import type { Db } from "./client";
+import { connectionStringFor, type Route } from "./router";
+import { type Outcome, type TenantContext, withTenant } from "./tenant";
+
+// How every tool reaches Postgres: in one transaction acting for the
+// request's company, as stockroom_connector, through the Hyperdrive config of
+// the database that holds that company's data. Pass the request's Tenant
+// (from the verified token, src/tenant/tenant.ts) as ctx.
+//
+// This is the tenant router's only door. A shared-tier company goes to the
+// shared database (HYPERDRIVE), a dedicated one to its own (for example
+// HYPERDRIVE_DEDICATED_1), and the tool calling it can't tell which: it gets
+// the same kind of transaction either way. Row-level security applies in
+// both, so a request that ever reached the wrong database would still see
+// nothing of another company's.
+// outcome "rollback" runs the same work and then undoes its writes (a preview).
+export function forTenant<T>(
+  ctx: TenantContext & Pick<Route, "database">,
+  work: (db: Db) => Promise<T>,
+  outcome: Outcome = "commit",
+): Promise<T> {
+  return withTenant(connectionStringFor(ctx), { orgId: ctx.orgId }, work, outcome);
+}

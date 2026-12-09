@@ -194,7 +194,7 @@ Nothing to apply: the database is up to date.
 - **Staging tables kept.** `staging.flat_sales`, `sales_1nf` and the `_2nf` tables stay in the database, so each normal form can be queried and `compare_designs` has a "before" to compare with. They cost a little space and could be dropped in a later migration.
 - **Fixed questions, never SQL from the model.** `answer_business_question` offers ten named, parameterized queries. The model can't ask anything outside the list and has to say so, but it also can't read another company's rows, run a slow or destructive query, or be prompt-injected into SQL. New questions are added in code, with tests.
 - **`compare_designs` always reads the demo company.** The flat sheet has no `org_id` and is sample data, not any customer's. So both sides of the comparison are the demo company's, the answer is the same for every caller, and the tool can't leak anything. The tradeoff is that it shows the sample, not your own history.
-- **Rewriting the `compare_designs` description.** When I first asked Claude why the spreadsheet showed two cities, it searched Google Drive for the sheet, found nothing and answered in general terms. It only used the tool when I named it. I renamed the tool's title to "Explain the old sales spreadsheet's problems" and rewrote its description: the spreadsheet lives on this server in `staging.flat_sales`, there is nothing to find in Drive, and here are the questions to use it for. After redeploying and reconnecting, Claude called it on its own (`claude-07.png`). Lesson: a tool's description is a prompt, and it competes with every other connector the user has turned on.
+- **Rewriting the `compare_designs` description.** When I first asked Claude why the spreadsheet showed two cities, it searched Google Drive for the sheet, found nothing and answered in general terms. It only used the tool when I named it. I renamed the tool's title to "Explain the old sales spreadsheet's problems" and rewrote its description: the spreadsheet lives on this server in `staging.flat_sales`, there is nothing to find in Drive, and here are the questions to use it for. After redeploying and reconnecting, Claude called it on its own (`claude-07-update-anomaly-explained.png`). Lesson: a tool's description is a prompt, and it competes with every other connector the user has turned on.
 - **Reconnect after a deploy.** Claude and ChatGPT read the tool list and descriptions when they connect, so after a deploy that changes tools I disconnect and reconnect (or start a new chat) before testing.
 - **One database connection per tool call.** Each call opens a connection to Neon, runs its queries and closes it. Nothing is kept in the Worker's memory between requests, but every call pays for a new TLS connection to Neon in Singapore. Step 6's Hyperdrive will keep connections warm. Meanwhile I cut round trips: `describe_schema` and the anomaly check each run as a single query.
 - **Tests against a real database, with longer timeouts.** The tests run against a real Postgres branch, not a mock, so a wrong SQL statement fails the test. That made them slower than Vitest's 5-second default allows, so `vitest.config.ts` sets 30 s per test and 60 s per hook, and independent tool calls run in parallel. The cost is a Neon API key on the machine that runs the tests.
@@ -207,23 +207,23 @@ All screenshots are in this folder. Claude's are cropped to one question each. C
 | --- | --- |
 | `claude.png` | Claude's connectors: **Stockroom MCP Step 05** (`learn-mcp-step-05.usamahussain.workers.dev`) next to the servers for steps 01 to 04 (step 02's is listed as "Usamahussain MCP"), which stay live while they are graded |
 | `chatgpt.png` | ChatGPT's personal plugins: **Stockroom MCP Step 05** next to steps 01 to 04 |
-| `claude-01.png` | "Who were my top 5 customers in 2026?": `answer_business_question` ranks Faisal Home Centre first (PKR 777,890, 18 orders). The five spent PKR 2,885,130 together |
-| `claude-02.png` | "Which month had the highest revenue?": `monthly_revenue` gives October (PKR 741,150), and Claude compares it with the average (about 444,500) and the median |
-| `claude-03.png` | "Which products were sold at more than one price?": `price_changes` lists five products, for example the Oak Office Desk (list 45,500, paid 42,000 and 45,500) |
-| `claude-04.png`, `claude-05.png` | "Explain how my sales database is organized": the five tables with my company's row counts (12, 4, 14, 124, 212), how they link, the design choices, and why every key starts with `org_id` |
-| `claude-06.png` | `list_company_members`: one member, me, as admin |
-| `claude-07.png` | The two-cities question, without naming the tool, after the description rewrite: Claude calls "Explain the old sales spreadsheet's problems" (`customers_per_city`) and `describe_schema`, and explains the update anomaly (the sheet counts 2 customers in Lahore, the database 1) |
-| `claude-08.png` | "Compare revenues by city": spreadsheet against database. Four cities differ, spreadsheet minus database: Islamabad −422,220, Lahore +271,020, Faisalabad −32,700, Rawalpindi −18,400. Peshawar, Karachi and Multan match |
-| `chatgpt-01.png` | Top 5 customers in ChatGPT: the same five and the same totals as Claude |
-| `chatgpt-02.png` | Highest-revenue month: October, PKR 741,150, 66.7 % above the average of PKR 444,548 |
-| `chatgpt-03.png` | Products sold at more than one price: the same five products and prices as Claude |
+| `claude-01-top-five-customers.png` | "Who were my top 5 customers in 2026?": `answer_business_question` ranks Faisal Home Centre first (PKR 777,890, 18 orders). The five spent PKR 2,885,130 together |
+| `claude-02-highest-revenue-month.png` | "Which month had the highest revenue?": `monthly_revenue` gives October (PKR 741,150), and Claude compares it with the average (about 444,500) and the median |
+| `claude-03-products-multiple-prices.png` | "Which products were sold at more than one price?": `price_changes` lists five products, for example the Oak Office Desk (list 45,500, paid 42,000 and 45,500) |
+| `claude-04-explain-sales-schema.png`, `claude-05-explain-sales-schema.png` | "Explain how my sales database is organized": the five tables with my company's row counts (12, 4, 14, 124, 212), how they link, the design choices, and why every key starts with `org_id` |
+| `claude-06-list-company-members.png` | `list_company_members`: one member, me, as admin |
+| `claude-07-update-anomaly-explained.png` | The two-cities question, without naming the tool, after the description rewrite: Claude calls "Explain the old sales spreadsheet's problems" (`customers_per_city`) and `describe_schema`, and explains the update anomaly (the sheet counts 2 customers in Lahore, the database 1) |
+| `claude-08-revenue-by-city.png` | "Compare revenues by city": spreadsheet against database. Four cities differ, spreadsheet minus database: Islamabad −422,220, Lahore +271,020, Faisalabad −32,700, Rawalpindi −18,400. Peshawar, Karachi and Multan match |
+| `chatgpt-01-top-five-customers.png` | Top 5 customers in ChatGPT: the same five and the same totals as Claude |
+| `chatgpt-02-highest-revenue-month.png` | Highest-revenue month: October, PKR 741,150, 66.7 % above the average of PKR 444,548 |
+| `chatgpt-03-products-multiple-prices.png` | Products sold at more than one price: the same five products and prices as Claude |
 | `chatgpt-04-schema.png` | The schema explanation: five tables, my row counts, and composite keys for multi-tenancy |
 | `chatgpt-05-update-anomaly.png` | The two-cities question, with the Stockroom plugin selected. ChatGPT explains the update anomaly. Its small example table (ORD-101 and so on) is made up for illustration; the real figures come from the tool further down |
-| `chatgpt-city-wise-revenue.png` | Revenue by city, spreadsheet against database: the same seven cities and figures as `claude-08.png` |
+| `chatgpt-city-wise-revenue.png` | Revenue by city, spreadsheet against database: the same seven cities and figures as `claude-08-revenue-by-city.png` |
 | `chatgpt-list-members.png` | `list_company_members` in ChatGPT: one admin |
 | `chatgpt-testing.png` (full page; read it below, split into 13 parts) | The whole first ChatGPT conversation from top to bottom: top customers, best month (with a chart of all twelve months), price changes, and the full schema explanation (keys, constraints, a sample join that filters on `org_id`) |
 | `chatgpt-update-anomaly.png` (full page; read it below, split into 5 parts) | The whole second ChatGPT conversation: the two-cities answer with the old and new designs side by side and the tool's customers-per-city comparison, then revenue by city with a chart of the differences and the totals (sheet PKR 5,132,280 against database PKR 5,334,580, because the sheet can't add up the multi-product rows) |
-| `chatgpt-split/` (18 files) | The two full-page captures above, cut into screen-sized parts: `chatgpt-testing-part01.png` to `part13.png` and `chatgpt-update-anomaly-part01.png` to `part05.png`. They hold nothing new; they exist so a reader can scroll through the conversations below instead of dragging a 15,000-pixel image. The full-page originals stay as the untouched record |
+| `chatgpt-split/` (18 files) | The two full-page captures above, cut into screen-sized parts: `chatgpt-testing-part01-top-five-customers.png` to `chatgpt-testing-part13-sample-join-query.png` and `chatgpt-update-anomaly-part01-two-cities-question.png` to `chatgpt-update-anomaly-part05-overall-revenue-totals.png`. They hold nothing new; they exist so a reader can scroll through the conversations below instead of dragging a 15,000-pixel image. The full-page originals stay as the untouched record |
 
 ### Why long full-page captures
 
@@ -233,27 +233,27 @@ A 15,000-pixel-tall image is hard to read in an image viewer, though, because th
 
 ### ChatGPT conversation 1: top customers, best month, price changes, schema
 
-![ChatGPT conversation 1, part 1](chatgpt-split/chatgpt-testing-part01.png)
-![ChatGPT conversation 1, part 2](chatgpt-split/chatgpt-testing-part02.png)
-![ChatGPT conversation 1, part 3](chatgpt-split/chatgpt-testing-part03.png)
-![ChatGPT conversation 1, part 4](chatgpt-split/chatgpt-testing-part04.png)
-![ChatGPT conversation 1, part 5](chatgpt-split/chatgpt-testing-part05.png)
-![ChatGPT conversation 1, part 6](chatgpt-split/chatgpt-testing-part06.png)
-![ChatGPT conversation 1, part 7](chatgpt-split/chatgpt-testing-part07.png)
-![ChatGPT conversation 1, part 8](chatgpt-split/chatgpt-testing-part08.png)
-![ChatGPT conversation 1, part 9](chatgpt-split/chatgpt-testing-part09.png)
-![ChatGPT conversation 1, part 10](chatgpt-split/chatgpt-testing-part10.png)
-![ChatGPT conversation 1, part 11](chatgpt-split/chatgpt-testing-part11.png)
-![ChatGPT conversation 1, part 12](chatgpt-split/chatgpt-testing-part12.png)
-![ChatGPT conversation 1, part 13](chatgpt-split/chatgpt-testing-part13.png)
+![ChatGPT conversation 1, part 1](chatgpt-split/chatgpt-testing-part01-top-five-customers.png)
+![ChatGPT conversation 1, part 2](chatgpt-split/chatgpt-testing-part02-highest-revenue-month.png)
+![ChatGPT conversation 1, part 3](chatgpt-split/chatgpt-testing-part03-monthly-revenue-chart.png)
+![ChatGPT conversation 1, part 4](chatgpt-split/chatgpt-testing-part04-products-multiple-prices.png)
+![ChatGPT conversation 1, part 5](chatgpt-split/chatgpt-testing-part05-schema-overview-counts.png)
+![ChatGPT conversation 1, part 6](chatgpt-split/chatgpt-testing-part06-customers-products-tables.png)
+![ChatGPT conversation 1, part 7](chatgpt-split/chatgpt-testing-part07-orders-items-tables.png)
+![ChatGPT conversation 1, part 8](chatgpt-split/chatgpt-testing-part08-how-tables-connect.png)
+![ChatGPT conversation 1, part 9](chatgpt-split/chatgpt-testing-part09-why-org-id.png)
+![ChatGPT conversation 1, part 10](chatgpt-split/chatgpt-testing-part10-composite-keys-explained.png)
+![ChatGPT conversation 1, part 11](chatgpt-split/chatgpt-testing-part11-cross-company-link-rejected.png)
+![ChatGPT conversation 1, part 12](chatgpt-split/chatgpt-testing-part12-prices-and-constraints.png)
+![ChatGPT conversation 1, part 13](chatgpt-split/chatgpt-testing-part13-sample-join-query.png)
 
 ### ChatGPT conversation 2: the two cities, and revenue by city
 
-![ChatGPT conversation 2, part 1](chatgpt-split/chatgpt-update-anomaly-part01.png)
-![ChatGPT conversation 2, part 2](chatgpt-split/chatgpt-update-anomaly-part02.png)
-![ChatGPT conversation 2, part 3](chatgpt-split/chatgpt-update-anomaly-part03.png)
-![ChatGPT conversation 2, part 4](chatgpt-split/chatgpt-update-anomaly-part04.png)
-![ChatGPT conversation 2, part 5](chatgpt-split/chatgpt-update-anomaly-part05.png)
+![ChatGPT conversation 2, part 1](chatgpt-split/chatgpt-update-anomaly-part01-two-cities-question.png)
+![ChatGPT conversation 2, part 2](chatgpt-split/chatgpt-update-anomaly-part02-old-vs-new-design.png)
+![ChatGPT conversation 2, part 3](chatgpt-split/chatgpt-update-anomaly-part03-revenue-by-city.png)
+![ChatGPT conversation 2, part 4](chatgpt-split/chatgpt-update-anomaly-part04-city-differences-chart.png)
+![ChatGPT conversation 2, part 5](chatgpt-split/chatgpt-update-anomaly-part05-overall-revenue-totals.png)
 
 ## Reflection
 

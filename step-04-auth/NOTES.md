@@ -43,36 +43,36 @@ Project defence video: _(add the link here)_
 
 | File | What it shows |
 | --- | --- |
-| `claude-01.png` | `create_note` saves "Karachi Packaging: quote for 1,000 boxes" (customer) and "Lahore Tapes: 8% price increase" (supplier). |
-| `claude-02.png` | `list_notes` shows my 2 notes, and `get_note` reads the Karachi note in full. |
-| `claude-03.png` | `list_company_members`: my company has 1 member, me, as `admin`. |
-| `claude-04.png` | Deleting the Lahore Tapes note. Claude asked me to confirm first, then `delete_note` removed it. |
+| `claude-01-save-two-notes.png` | `create_note` saves "Karachi Packaging: quote for 1,000 boxes" (customer) and "Lahore Tapes: 8% price increase" (supplier). |
+| `claude-02-list-and-read-notes.png` | `list_notes` shows my 2 notes, and `get_note` reads the Karachi note in full. |
+| `claude-03-list-company-members.png` | `list_company_members`: my company has 1 member, me, as `admin`. |
+| `claude-04-confirm-then-delete.png` | Deleting the Lahore Tapes note. Claude asked me to confirm first, then `delete_note` removed it. |
 
 **The same account in ChatGPT**
 
 | File | What it shows |
 | --- | --- |
-| `chatgpt-01.png` | `list_notes` in ChatGPT shows the Karachi note I saved from Claude. Same user and same company, so the same notes. |
-| `chatgpt-02.png` | Saving "Stock count Monday" (general) from ChatGPT, which makes 2 notes. |
+| `chatgpt-01-sees-claude-note.png` | `list_notes` in ChatGPT shows the Karachi note I saved from Claude. Same user and same company, so the same notes. |
+| `chatgpt-02-save-stock-note.png` | Saving "Stock count Monday" (general) from ChatGPT, which makes 2 notes. |
 
 **Back in Claude, and the KV store**
 
 | File | What it shows |
 | --- | --- |
-| `claude-05.png` | Claude now lists "Stock count Monday" too, the note saved from ChatGPT. |
+| `claude-05-sees-chatgpt-note.png` | Claude now lists "Stock count Monday" too, the note saved from ChatGPT. |
 | `kv-namespace.png` | The `learn-mcp-step-04-notes` namespace. Both keys start with `org:<my company id>:…`, so notes are stored per company and user. |
 
 **A second user (Test User) in ChatGPT, in a private window**
 
 | File | What it shows |
 | --- | --- |
-| `chatgpt-03.png`, `chatgpt-04.png` | Deleting a "Pine Valley Furniture order" note by its ID. ChatGPT asks "Allow ChatGPT to use Stockroom Step 04?" first, because `delete_note` is marked destructive, then deletes it. |
-| `chatgpt-05.png` | Saving "Pine Valley Furniture order" (order) again, with ID `65190824…`. The same picture as `chatgpt-08.png`. |
-| `claude-06.png` | My company in Claude still has only me as a member. The test user is in their own company, not mine. |
-| `claude-07.png` | My notes in Claude are unchanged: no Pine Valley note. |
-| `chatgpt-06.png` | **Isolation.** The test user has 0 notes, and reading my note by its exact ID (`181140ea…`, "Stock count Monday") returns "No note found". |
-| `chatgpt-07.png` | The test user's company has one member, Test User (`testuser@example.com`), as `admin`. |
-| `chatgpt-08.png` | The test user saves the Pine Valley order note. |
+| `chatgpt-03-delete-approval-prompt.png`, `chatgpt-04-delete-pine-valley-note.png` | Deleting a "Pine Valley Furniture order" note by its ID. ChatGPT asks "Allow ChatGPT to use Stockroom Step 04?" first, because `delete_note` is marked destructive, then deletes it. |
+| `chatgpt-05-save-pine-valley-note.png` | Saving "Pine Valley Furniture order" (order) again, with ID `65190824…`. The same picture as `chatgpt-08-test-user-saves-note.png`. |
+| `claude-06-members-still-isolated.png` | My company in Claude still has only me as a member. The test user is in their own company, not mine. |
+| `claude-07-notes-still-isolated.png` | My notes in Claude are unchanged: no Pine Valley note. |
+| `chatgpt-06-test-user-isolation.png` | **Isolation.** The test user has 0 notes, and reading my note by its exact ID (`181140ea…`, "Stock count Monday") returns "No note found". |
+| `chatgpt-07-test-user-members.png` | The test user's company has one member, Test User (`testuser@example.com`), as `admin`. |
+| `chatgpt-08-test-user-saves-note.png` | The test user saves the Pine Valley order note. |
 
 **The auth database (D1 Studio in the Cloudflare dashboard)**
 

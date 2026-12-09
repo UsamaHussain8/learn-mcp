@@ -1,0 +1,45 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "wrangler types && tsc",
+    "test": "vitest run",
+    "deploy": "wrangler deploy",
+    "auth:generate": "auth generate --config scripts/auth-schema.ts --output migrations/0001_better_auth.sql",
+    "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-07-auth --local",
+    "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-07-auth --remote",
+    "db:migrate:all:dev": "node scripts/migrate.ts .dev.vars.step-07-dev",
+    "db:migrate:all:step-07": "node scripts/migrate.ts .dev.vars.step-07",
+    "db:seed:dev": "node scripts/seed-company.ts .dev.vars.step-07-dev",
+    "db:seed:step-07": "node scripts/seed-company.ts .dev.vars.step-07",
+    "tenant:set-tier:dev": "node scripts/set-tier.ts .dev.vars.step-07-dev",
+    "tenant:set-tier:step-07": "node scripts/set-tier.ts .dev.vars.step-07"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "better-call": "1.4.6",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.29",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.170.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

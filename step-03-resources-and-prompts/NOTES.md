@@ -74,27 +74,27 @@ So both chat apps reach the same notes through the tools, which is why the tools
 | File | What it shows |
 | --- | --- |
 | `claude.png` | The **+ > Plugins** menu with **Summarize my notes** listed (the prompt), after a delete in the chat above. No notes are listed there as resources. |
-| `claude-01.png`, `claude-02.png` | "List me all the notes saved": with both the step 02 and step 03 connectors on, Claude listed 9 notes, 7 from step 03 and 2 from step 02. It proves each step has its own KV namespace, and it's why later tests ran with the step 02 connector off. |
-| `claude-03.png` | "List my customer notes": `list_notes` with category customer returns the 3 customer notes. |
-| `claude-04.png` | "Read the Karachi Packaging note in full": `list_notes` finds the id, then `get_note` returns the full text. |
-| `claude-05.png` | The prompt run with the tag `customer`: Claude follows its steps (filtered `list_notes`, then `get_note` for each of the 3 notes) and writes a summary with a Follow-ups list carrying note ids. |
-| `claude-06a.png` to `claude-06c.png` | The prompt run with no tag: all 7 notes read, a summary grouped by all five categories, and a Follow-ups table with note ids. |
+| `claude-01-notes-from-both-servers.png`, `claude-02-notes-split-by-server.png` | "List me all the notes saved": with both the step 02 and step 03 connectors on, Claude listed 9 notes, 7 from step 03 and 2 from step 02. It proves each step has its own KV namespace, and it's why later tests ran with the step 02 connector off. |
+| `claude-03-list-customer-notes.png` | "List my customer notes": `list_notes` with category customer returns the 3 customer notes. |
+| `claude-04-read-karachi-note.png` | "Read the Karachi Packaging note in full": `list_notes` finds the id, then `get_note` returns the full text. |
+| `claude-05-prompt-customer-tag.png` | The prompt run with the tag `customer`: Claude follows its steps (filtered `list_notes`, then `get_note` for each of the 3 notes) and writes a summary with a Follow-ups list carrying note ids. |
+| `claude-06a-prompt-without-tag.png` to `claude-06c-prompt-without-tag.png` | The prompt run with no tag: all 7 notes read, a summary grouped by all five categories, and a Follow-ups table with note ids. |
 | `claude-prompt-tags.png` | The "Enter prompt inputs" form Claude opens for **Summarize my notes**: the prompt's description, and a Tag box whose hint lists the valid categories (customer, supplier, order, product, general). This is the prompt's optional argument as a person sees it. |
 | `claude-prompt-invalid-tag.png` | The same form with the invalid tag `products` (the category is `product`): the server refuses it, and claude.ai shows only "Failed to attach prompt. You can try again." instead of the server's message listing the valid tags. |
 | `claude-prompt.png` | The `summarize_notes_text` file Claude attached for the no-tag run: the exact message the server's prompt returned. |
-| `claude-08.png` | "Save a product note: reorder 500 large cartons…": `create_note` saves it with category product and returns its id. |
-| `claude-09.png` | "Delete the note about reordering large cartons": two notes matched, so Claude asked which one, then `delete_note` removed the new note and kept "Large cartons running low". |
+| `claude-08-save-product-note.png` | "Save a product note: reorder 500 large cartons…": `create_note` saves it with category product and returns its id. |
+| `claude-09-delete-asks-which-note.png` | "Delete the note about reordering large cartons": two notes matched, so Claude asked which one, then `delete_note` removed the new note and kept "Large cartons running low". |
 
 **ChatGPT**
 
 | File | What it shows |
 | --- | --- |
 | `chatgpt.png` | The **+** menu: the step 01, 02 and 03 servers are listed as plugins only. There are no notes to attach and no "Summarize my notes" prompt. |
-| `chatgpt-01.png`, `chatgpt-02.png` | "List all my notes": `list_notes` returns the 7 notes, and ChatGPT adds a count per category. |
-| `chatgpt-03a.png`, `chatgpt-03b.png` | "Summarize my customer notes and list the follow-ups": done with the tools, giving the 3 customer notes and a follow-up list. |
-| `chatgpt-04.png` | "Save a general note: stock count on Monday morning": `create_note` saves it, making 8 notes. |
-| `chatgpt-05a.png`, `chatgpt-05b.png` | "Delete that note": the first try was declined because the tool needed approval. On the retry, ChatGPT asked "Allow ChatGPT to use Stockroom MCP Connector Step - 03?" for the destructive `delete_note`, and once allowed it deleted the note, back to 7. |
-| `chatgpt-06a.png` to `chatgpt-06c.png` | "Summarize my notes" typed as a **normal message, not as a prompt**: ChatGPT read every note with the tools and wrote a summary by category with prioritised follow-ups. It wrote "January 2027" although the note only says "from January", a small detail the model added. |
+| `chatgpt-01-list-all-notes.png`, `chatgpt-02-notes-count-by-category.png` | "List all my notes": `list_notes` returns the 7 notes, and ChatGPT adds a count per category. |
+| `chatgpt-03a-customer-notes-summary.png`, `chatgpt-03b-customer-notes-summary.png` | "Summarize my customer notes and list the follow-ups": done with the tools, giving the 3 customer notes and a follow-up list. |
+| `chatgpt-04-save-general-note.png` | "Save a general note: stock count on Monday morning": `create_note` saves it, making 8 notes. |
+| `chatgpt-05a-delete-needs-approval.png`, `chatgpt-05b-delete-needs-approval.png` | "Delete that note": the first try was declined because the tool needed approval. On the retry, ChatGPT asked "Allow ChatGPT to use Stockroom MCP Connector Step - 03?" for the destructive `delete_note`, and once allowed it deleted the note, back to 7. |
+| `chatgpt-06a-summarize-without-prompt.png` to `chatgpt-06c-summarize-without-prompt.png` | "Summarize my notes" typed as a **normal message, not as a prompt**: ChatGPT read every note with the tools and wrote a summary by category with prioritised follow-ups. It wrote "January 2027" although the note only says "from January", a small detail the model added. |
 
 **MCP Inspector (connected to the live `/mcp` URL)**
 
