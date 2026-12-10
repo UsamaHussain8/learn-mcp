@@ -1,0 +1,92 @@
+import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpHandler, type StatelessMcpHandler } from "agents/mcp/server";
+import { env } from "cloudflare:workers";
+import { auth } from "./auth/auth";
+import { SCOPES } from "./auth/options";
+import { authPage } from "./auth/pages";
+import { createServer } from "./server";
+import { parseClaims, resolveTenant, tenantFromAuthInfo, toAuthInfo } from "./tenant/tenant";
+import { safeLogFields } from "./tools/errors";
+
+// Created once, when the Worker starts. It holds no request data: it only knows
+// how to turn each request into a fresh server via the createServer factory.
+// The factory gets the request's tenant context (see `mcp` below) and hands
+// it to the server, so every tool knows which company it acts for, and who.
+const handler: StatelessMcpHandler = createMcpHandler((ctx) => createServer(tenantFromAuthInfo(ctx.authInfo)), {
+  route: "/mcp",
+});
+
+// JSON-RPC error for a valid token whose user has left the company.
+function forbidden(message: string): Response {
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32003, message } }, { status: 403 });
+}
+
+// JSON-RPC error when the company's database can't be chosen right now.
+function unavailable(message: string): Response {
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32603, message } }, { status: 503 });
+}
+
+// /mcp behind a valid token. requireMcpAuth checks the token's signature
+// against our own keys, its issuer, its audience (it must have been minted for
+// this /mcp URL, not another server) and its expiry. With no token, or a bad
+// one, it answers 401 with a WWW-Authenticate header whose resource_metadata
+// points to /.well-known/oauth-protected-resource, which is how Claude and
+// ChatGPT find out where to sign the user in.
+const mcp = requireMcpAuth(
+  auth,
+  async (request, claims) => {
+    const verified = parseClaims(claims);
+    // A token from our server without a company can't be used for tools.
+    if (!verified) return forbidden("This token has no company. Disconnect and connect again.");
+    // The one place a tenant context is made, once per request (src/tenant/tenant.ts).
+    // Membership is checked here, so a removed member is refused before any tool runs.
+    let tenant;
+    try {
+      tenant = await resolveTenant(env.DB, verified, crypto.randomUUID());
+    } catch (err) {
+      // The company's database route couldn't be read (the shared database
+      // is unreachable, or its tenants row is broken). Fail closed: no tool
+      // runs, and no other database is tried in its place.
+      console.error(JSON.stringify({ orgId: verified.org_id, step: "tenant route lookup", ...safeLogFields(err) }));
+      return unavailable("Your company's data can't be reached just now. Try again in a moment.");
+    }
+    if (!tenant) return forbidden("You are no longer a member of this company.");
+    // One line per request saying which database it was routed to, so an
+    // operator can check routing in the Worker's logs. Names only: the company
+    // ID and the binding name, never a connection string or any business data.
+    console.log(JSON.stringify({ step: "tenant routed", requestId: tenant.requestId, orgId: tenant.orgId, tier: tenant.tier, database: tenant.database }));
+    const token = request.headers.get("Authorization")?.replace(/^\S+\s+/, "") ?? "";
+    return handler.fetch(request, { authInfo: toAuthInfo(token, verified, tenant) });
+  },
+  {
+    resource: `${env.BETTER_AUTH_URL}/mcp`,
+    // Tells a client that has no token which scopes to ask for.
+    challengeScopes: SCOPES,
+  },
+);
+
+// The default export must be an object with fetch, not the handler itself,
+// because Wrangler treats a default-exported function as a WorkerEntrypoint.
+export default {
+  async fetch(request, env, ctx) {
+    const { pathname } = new URL(request.url);
+
+    // Better Auth: sign-in, the OAuth endpoints (/api/auth/oauth2/...), the JWKS,
+    // and the discovery documents MCP clients read before they sign anyone in:
+    // /.well-known/oauth-protected-resource (which server signs users in for /mcp)
+    // and /.well-known/oauth-authorization-server (where to authorize and get tokens).
+    if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) {
+      return auth.handler(request);
+    }
+
+    // The sign-in, company and consent pages a person sees while connecting.
+    const page = authPage(request);
+    if (page) return page;
+
+    // The MCP endpoint needs a token, except for a CORS preflight (OPTIONS),
+    // which carries no credentials and is answered by the handler.
+    if (pathname === "/mcp" && request.method !== "OPTIONS") return mcp(request);
+
+    return handler(request, env, ctx);
+  },
+} satisfies ExportedHandler<Env>;

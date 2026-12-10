@@ -1,0 +1,110 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-09",
+	// Your own Cloudflare account, so wrangler deploys here without asking.
+	"account_id": "83f74695f68b4adc525864cf42578542",
+	"main": "src/index.ts",
+	// Better Auth imports "zod/v4" while our code and the MCP SDK import "zod".
+	// Both are the same Zod 4, but esbuild would bundle them as two copies, and
+	// the Worker then fails at startup with "ZodLazy is not a constructor".
+	// The alias makes the bundle use one copy.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	// Node.js compatibility is on by default for dates from 2026-08-04,
+	// so there is no nodejs_compat flag. pg relies on it (and on TCP sockets).
+	// 2026-12-06, not today (2026-12-09, UTC): it is the newest date the pinned
+	// wrangler 4.170.0's local runtime supports, so `npm run dev` and the tests
+	// refuse a later one. The newest wrangler (4.172.1) only reaches 2026-12-07,
+	// so it doesn't support today either. Move it forward when you next upgrade wrangler.
+	"compatibility_date": "2026-12-06",
+	"observability": {
+		"enabled": true
+	},
+	// Serve the Worker at learn-mcp-step-09.<you>.workers.dev: the URL the
+	// connectors use and the one BETTER_AUTH_URL names.
+	"workers_dev": true,
+	// No per-version preview URLs. They would be extra public addresses with the
+	// same data, and sign-in can't work on them anyway, because the OAuth issuer
+	// and /mcp resource are tied to BETTER_AUTH_URL.
+	"preview_urls": false,
+	// Public settings. BETTER_AUTH_URL is this Worker's own address: Better Auth
+	// builds the issuer, the OAuth endpoints and the /mcp resource URL from it.
+	// .dev.vars overrides it with http://localhost:8787 for `npm run dev`.
+	// Secrets are never here (see .dev.vars.example):
+	// - BETTER_AUTH_SECRET signs sessions and the sign-in pages' OAuth query.
+	// There is no DATABASE_URL any more: the Worker reaches Neon only through
+	// the HYPERDRIVE binding below.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-09.usamahussain.workers.dev"
+	},
+	// Workers KV, for small read-mostly copies of per-company data that may be
+	// up to a minute stale: for now, each company's settings
+	// (src/settings/settings.ts). Every key starts with the company
+	// (org:<orgId>:...), built by tenantKey in src/tenant/names.ts. Step 9's own
+	// namespace (learn-mcp-step-09-cache), never shared with another step.
+	"kv_namespaces": [
+		{
+			"binding": "TENANT_CACHE",
+			"id": "REPLACE-WITH-STEP-09-KV-ID"
+		}
+	],
+	// Workers AI, for embeddings: src/retrieval/embed.ts calls @cf/baai/bge-m3
+	// through this binding to turn a question or a new policy rule into 1,024
+	// numbers. The binding always runs on Cloudflare, even under `npm run dev`
+	// (which needs `npx wrangler login`). The tests never call it: they set
+	// EMBEDDINGS=test and turn remote bindings off (vitest.config.ts).
+	"ai": {
+		"binding": "AI",
+		// Says out loud that it is remote, which also silences Wrangler's warning.
+		"remote": true
+	},
+	// Better Auth's own database: users, sessions, OAuth clients, companies and
+	// members. Auth data only: business data lives in Neon Postgres.
+	// Step 9's own database (learn-mcp-step-09-auth), never shared with another step.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-09-auth",
+			"database_id": "REPLACE-WITH-STEP-09-D1-ID",
+			// Better Auth's generated SQL goes here, applied with `wrangler d1 migrations apply`.
+			"migrations_dir": "migrations"
+		}
+	],
+	// Neon, through Hyperdrive (config learn-mcp-step-09). Hyperdrive keeps a pool
+	// of warm connections to the step-09 branch near the database, so each
+	// request's new pg Client skips the TCP, TLS and Postgres sign-in round trips
+	// to Neon. It signs in as stockroom_connector (db/migrations/0005), the
+	// least-privilege role with no BYPASSRLS, never as the owner. Query caching is
+	// OFF for this config (created with --caching-disabled): a cache keyed on the
+	// SQL text can't see which company a transaction set, so it could hand one
+	// company another's rows. See NOTES.md.
+	//
+	// There is no localConnectionString here, because it would hold a password.
+	// For `npm run dev`, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+	// in the git-ignored .env to the connector's string for the step-09-dev branch
+	// (see .dev.vars.example). Tests set it themselves (vitest.config.ts).
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			// The ID that `npx wrangler hyperdrive create learn-mcp-step-09 ...` printed.
+			// Answer "no" when Wrangler offers to add a config for you: a second entry breaks the config.
+			"id": "REPLACE-WITH-STEP-09-HYPERDRIVE-ID"
+		},
+		{
+			// The first DEDICATED tenant database (TENANCY.md): a company on the
+			// dedicated tier, such as the large retailer, has its own Neon database
+			// (stockroom_dedicated_1 on the step-09 branch), reached through its own
+			// Hyperdrive config learn-mcp-step-09-dedicated-1, also with caching off
+			// and also signed in as stockroom_connector. The tenants table names this
+			// binding for that company; the router (src/db/router.ts) opens only
+			// bindings listed in src/db/bindings.ts. Tools never use it directly.
+			// For `npm run dev`, set
+			// CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_DEDICATED_1 in .env.
+			"binding": "HYPERDRIVE_DEDICATED_1",
+			// The ID that `npx wrangler hyperdrive create learn-mcp-step-09-dedicated-1 ...` printed.
+			// Answer "no" when Wrangler offers to add a config for you.
+			"id": "REPLACE-WITH-STEP-09-DEDICATED-1-HYPERDRIVE-ID"
+		}
+	]
+}
