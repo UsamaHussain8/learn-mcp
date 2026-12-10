@@ -1,0 +1,42 @@
+# Step 8's retrieval question set, on every push and pull request that
+# changes the step (book lesson 19.16). It runs with the deterministic test
+# embedder, so it needs no network calls to Workers AI, no Cloudflare login,
+# no Neon branch and no secrets, and it fails the build if "found in the top
+# three" or "correct abstentions" drops below evals/retrieval-baseline.json.
+#
+# The run with the real model (bge-m3) is done by hand on your machine:
+# npm run eval:retrieval in the step folder.
+name: Step 08 retrieval eval
+
+on:
+  push:
+    paths:
+      - "step-08-semantic-search-pgvector/**"
+      - ".github/workflows/step-08-retrieval.yml"
+  pull_request:
+    paths:
+      - "step-08-semantic-search-pgvector/**"
+      - ".github/workflows/step-08-retrieval.yml"
+
+# Read the code, nothing more.
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails if a number drops)
+        run: npm run eval:retrieval:ci
