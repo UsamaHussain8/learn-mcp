@@ -127,8 +127,9 @@ export async function listOrders(db: Db, orgId: string, filters: OrderFilters, l
 
 // ---------------------------------------------------------------------------
 
-export const GROUP_BY = ["month", "product", "customer"] as const;
-export type GroupBy = (typeof GROUP_BY)[number];
+// Defined with the tool's schemas (shapes.ts), so the widget can share them.
+export { GROUP_BY, type GroupBy } from "./shapes";
+import type { GroupBy } from "./shapes";
 
 export type SummaryRow = { group: string; detail: string | null; orders: number; units: number; revenue: number; share_pct: number };
 export type Summary = {

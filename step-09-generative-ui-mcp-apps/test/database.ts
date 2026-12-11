@@ -24,7 +24,7 @@ const DEDICATED_SUFFIX = "_dedicated_1";
 const NEON_API = "https://console.neon.tech/api/v2";
 
 // Settings come from the environment (CI) or from the git-ignored .dev.vars.test.
-// Not from .dev.vars: wrangler dev would hand the Neon API key to the Worker.
+// Not from .dev.vars: cf dev would hand the Neon API key to the Worker.
 function settings(): Record<string, string | undefined> {
   let fromFile: Record<string, string | undefined> = {};
   try {

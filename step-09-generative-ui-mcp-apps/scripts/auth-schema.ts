@@ -2,7 +2,7 @@
 // tables our plugins need. The CLI runs in Node and can't reach D1, so it gets
 // the same options as the Worker, with an empty in-memory SQLite database (the
 // same SQL dialect as D1) and placeholder values. It writes SQL that
-// `wrangler d1 migrations apply` then runs against D1.
+// `cf d1 migrations apply <database-id> --dir migrations` then runs against D1.
 import { DatabaseSync } from "node:sqlite";
 import { betterAuth } from "better-auth";
 import { buildAuthOptions } from "../src/auth/options";

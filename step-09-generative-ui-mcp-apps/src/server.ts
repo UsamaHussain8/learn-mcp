@@ -12,7 +12,9 @@ import { registerListMyCompanies } from "./tools/list-my-companies";
 import { registerListOrders } from "./tools/list-orders";
 import { registerRemoveMember } from "./tools/remove-member";
 import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerStartOrder } from "./tools/start-order";
 import type { Tenant } from "./tenant/tenant";
+import { registerWidgetResources } from "./widgets/resources";
 
 // The factory: createMcpHandler calls this once per request, so every request
 // gets a brand-new McpServer. One Worker isolate serves many requests at once,
@@ -35,6 +37,10 @@ export function createServer(tenant: Tenant): McpServer {
     version: "0.1.0",
   });
 
+  // MCP Apps widgets (step 9): the React UIs, as ui:// resources. No tool
+  // points at them yet.
+  registerWidgetResources(server);
+
   // Read-only sales tools, scoped to the tenant's company.
   registerDescribeSchema(server, tenant);
   registerAnswerBusinessQuestion(server, tenant);
@@ -48,6 +54,9 @@ export function createServer(tenant: Tenant): McpServer {
 
   // Writes one order, in one transaction, for the tenant's company.
   registerCreateOrder(server, tenant);
+  // Opens the OrderForm widget (step 9): reads customers and products only;
+  // the form calls create_order itself, through the host.
+  registerStartOrder(server, tenant);
 
   // The user's own companies, and how to switch (by reconnecting).
   registerListMyCompanies(server, tenant);

@@ -1,49 +1,11 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
-import { GROUP_BY, type Summary, salesSummary } from "../sales/orders";
+import { type Summary, salesSummary } from "../sales/orders";
+import { SalesSummaryInput, SalesSummaryOutput } from "../sales/shapes";
+import { WIDGET_URIS } from "../widgets/resources";
 import { databaseError } from "./errors";
-
-const day = (what: string) => z.iso.date().optional().describe(`${what}, as YYYY-MM-DD. Leave out for no limit.`);
-
-const Input = z
-  .object({
-    group_by: z
-      .enum(GROUP_BY)
-      .describe("month: revenue for each month. product: products ranked by revenue. customer: customers ranked by revenue."),
-    from: day("Only count orders on or after this day"),
-    to: day("Only count orders on or before this day"),
-    top: z
-      .number()
-      .int()
-      .min(1)
-      .max(36)
-      .default(12)
-      .describe("How many groups to show: the biggest products or customers, or the most recent months. 1 to 36, default 12. The rest are added up in everything_else."),
-  })
-  .refine((v) => !v.from || !v.to || v.from <= v.to, { message: "from must be on or before to.", path: ["from"] });
-
-const Output = z.object({
-  group_by: z.enum(GROUP_BY),
-  rows: z
-    .array(
-      z.object({
-        group: z.string().describe("The month (YYYY-MM), product or customer."),
-        detail: z.string().nullable().describe("The product's category or the customer's city. null for months."),
-        orders: z.number().int(),
-        units: z.number().int(),
-        revenue: z.number().describe("PKR actually paid."),
-        share_pct: z.number().describe("This group's share of total revenue, in percent."),
-      }),
-    )
-    .describe("Months oldest first; products and customers biggest first."),
-  everything_else: z
-    .object({ groups: z.number().int(), units: z.number().int(), revenue: z.number() })
-    .nullable()
-    .describe("All the groups not shown, added up. null when every group is shown."),
-  totals: z.object({ groups: z.number().int(), orders: z.number().int(), units: z.number().int(), revenue: z.number() }),
-});
 
 function asText(s: Summary): string {
   if (s.totals.orders === 0) return "No sales in that period.";
@@ -57,18 +19,25 @@ function asText(s: Summary): string {
 }
 
 export function registerGetSalesSummary(server: McpServer, tenant: Tenant): void {
-  server.registerTool(
+  // Linked to the SalesChart widget (_meta.ui.resourceUri). Hosts without MCP
+  // Apps ignore the link and get the same text and structuredContent.
+  registerAppTool(
+    server,
     "get_sales_summary",
     {
       title: "Summarize sales",
       description:
-        "Total the user's company's sales by month, product or customer, over an optional date range: revenue in " +
-        "PKR (the price actually paid), orders, units and each group's share. Returns the top groups plus the rest " +
-        "added up and the grand totals, so the answer stays short. Use it for \"how did sales go this quarter?\", " +
-        "\"best products since June\" or \"who are our biggest customers?\". Use list_orders to see individual orders.",
-      inputSchema: Input,
-      outputSchema: Output,
+        "Total the user's company's sales by month, product or customer, over an optional date range: revenue in PKR " +
+        "(the price actually paid), orders, units and each group's share, plus the rest added up and the grand totals. " +
+        "Use it for totals, trends and rankings: \"how are sales this year?\", \"revenue by month\", \"best products since " +
+        "June\", \"who are our biggest customers?\". Pick group_by from the question: a trend over time is month, \"best " +
+        "products\" is product, \"biggest customers\" is customer. Don't use it to see individual orders: use list_orders. " +
+        "The user sees a chart (columns over time for months, ranked bars for products and customers); clients without " +
+        "one get the same numbers as text.",
+      inputSchema: SalesSummaryInput,
+      outputSchema: SalesSummaryOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      _meta: { ui: { resourceUri: WIDGET_URIS.salesChart } },
     },
     async ({ group_by, from, to, top }) => {
       try {

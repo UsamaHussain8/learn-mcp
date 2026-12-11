@@ -5,7 +5,7 @@ import { applyMigrations } from "./src/db/migrations.ts";
 import { connectorUrl, connectWithRetry, createTestDatabases, sameRoleOn } from "./test/database.ts";
 
 // Runs the tests inside workerd (the real Workers runtime), loading the Worker
-// from wrangler.jsonc so tests exercise exactly what we deploy.
+// from cloudflare.config.ts so tests exercise exactly what we deploy.
 export default defineConfig(async () => {
   // Better Auth's D1 tables, read here in Node and applied inside the Workers
   // runtime by test/apply-migrations.ts, so every test run starts from the schema.
@@ -34,7 +34,7 @@ export default defineConfig(async () => {
   }
 
   // The Worker's HYPERDRIVE bindings sign in as stockroom_connector, as in
-  // production. Wrangler reads these variables for a Hyperdrive binding with
+  // production. The runtime reads these variables for a Hyperdrive binding with
   // no localConnectionString; locally there is no pool or cache, just the string.
   process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = workerUrl;
   process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_DEDICATED_1 = sameRoleOn(workerUrl, dedicatedOwnerUrl);
@@ -42,10 +42,11 @@ export default defineConfig(async () => {
   return {
     plugins: [
       cloudflareTest({
-        wrangler: { configPath: "./wrangler.jsonc" },
+        // Read the Worker, its bindings and compatibility date from cloudflare.config.ts.
+        config: true,
         // No remote bindings: the AI binding (and anything else that only runs
         // on Cloudflare) is never reached, so the tests need no network to
-        // Cloudflare and no `wrangler login`, locally or in CI.
+        // Cloudflare and no sign-in, locally or in CI.
         remoteBindings: false,
         miniflare: {
           bindings: {
@@ -65,6 +66,10 @@ export default defineConfig(async () => {
         },
       }),
     ],
+    resolve: {
+      // The same alias as vite.config.ts: one copy of Zod for Better Auth's "zod/v4" and our "zod".
+      alias: { "zod/v4": "zod" },
+    },
     test: {
       globalSetup: ["./test/global-setup.ts"],
       setupFiles: ["./test/apply-migrations.ts"],

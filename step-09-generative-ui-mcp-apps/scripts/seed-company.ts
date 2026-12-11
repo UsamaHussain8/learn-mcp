@@ -10,8 +10,8 @@
 // It runs as the owner, like the migrations.
 //
 // Your company ID is the id column of D1's organization table, for example:
-//   npx wrangler d1 execute learn-mcp-step-09-auth --remote --command "SELECT id, name FROM organization"
-// (use --local instead of --remote for the company you made with `npm run dev`).
+//   npx cf d1 query 243b6cb4-51b1-4d69-a5f0-326084a1f138 --sql "SELECT id, name FROM organization"
+// (it reads the deployed database; add --local for the company you made with `npm run dev`).
 import { withDb } from "../src/db/client.ts";
 import { copyDemoCompany } from "../src/db/seed.ts";
 import { connectionStringFrom } from "./migrate.ts";

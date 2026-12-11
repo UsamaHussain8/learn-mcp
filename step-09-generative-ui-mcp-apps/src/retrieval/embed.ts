@@ -84,7 +84,7 @@ async function inBatches(texts: readonly string[], run: (batch: string[]) => Pro
 // The smallest part of the AI binding we use, so tests can pass a fake.
 export type AiRunner = { run(model: typeof BGE_M3, input: { text: string[] }): Promise<unknown> };
 
-// In the Worker: the AI binding (wrangler.jsonc "ai").
+// In the Worker: the AI binding (AI in cloudflare.config.ts).
 export function workersAiEmbedder(ai: AiRunner): Embedder {
   return {
     model: BGE_M3,
@@ -104,7 +104,7 @@ const RestEnvelope = z.object({
 
 // On your computer: Workers AI over HTTPS, with an API token that has the
 // Workers AI Read and Edit permissions. The token comes from a git-ignored
-// file, under a name Wrangler doesn't read (WORKERS_AI_API_TOKEN), so it is
+// file, under a name cf and Wrangler don't read (WORKERS_AI_API_TOKEN), so it is
 // never picked up for a deploy the way a CLOUDFLARE_API_TOKEN would be.
 export function workersAiRestEmbedder(options: { accountId: string; apiToken: string; fetch?: typeof fetch }): Embedder {
   const doFetch = options.fetch ?? fetch;

@@ -1,15 +1,15 @@
 # Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
 # Generate a secret with: npx auth secret   (or: openssl rand -base64 32)
 BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
-# Local URL, so the OAuth issuer and /mcp resource match `wrangler dev`.
+# Local URL, so the OAuth issuer and /mcp resource match `npm run dev` (cf dev on port 8787).
 BETTER_AUTH_URL=http://localhost:8787
 #
-# No database string here. wrangler dev hands everything in .dev.vars to the
+# No database string here. cf dev hands everything in .dev.vars to the
 # Worker, and from step 6 the Worker reaches Neon only through its HYPERDRIVE
 # binding, signed in as stockroom_connector. The strings live in these
 # git-ignored files instead:
 #
-# .env               read by wrangler itself (not given to the Worker while
+# .env               read by cf itself (not given to the Worker while
 #                    .dev.vars exists). `npm run dev` connects each HYPERDRIVE
 #                    binding to one of these strings: the CONNECTOR role on the
 #                    step-09-dev branch, direct (Neon's pooler off), password
@@ -52,6 +52,6 @@ BETTER_AUTH_URL=http://localhost:8787
 #                    (scripts/embed.ts), which call Workers AI's bge-m3 over
 #                    HTTPS from your computer. Create an API token in the
 #                    Cloudflare dashboard with Workers AI Read and Edit only.
-#                    Never name it CLOUDFLARE_API_TOKEN: Wrangler would use it.
+#                    Never name it CLOUDFLARE_API_TOKEN: cf and Wrangler would use it.
 #   WORKERS_AI_ACCOUNT_ID=your-cloudflare-account-id
 #   WORKERS_AI_API_TOKEN=

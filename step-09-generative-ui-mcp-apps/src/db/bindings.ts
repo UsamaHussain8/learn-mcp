@@ -1,4 +1,4 @@
-// Every dedicated database's Hyperdrive binding, as declared in wrangler.jsonc.
+// Every dedicated database's Hyperdrive binding, as declared in cloudflare.config.ts.
 // Kept apart from the router (src/db/router.ts) so the Node scripts can read
 // it too: scripts/migrate.ts migrates the shared database and every database
 // listed here, so no tenant database is ever left behind.
@@ -6,7 +6,7 @@
 // The router only ever opens one of these: a tenants row naming anything else
 // is refused, so a bad row can't point a company at some other binding.
 // To add a dedicated company: create its database and Hyperdrive config, add
-// its binding here and in wrangler.jsonc, migrate, then run scripts/set-tier.ts.
+// its binding here and in cloudflare.config.ts, migrate, then run scripts/set-tier.ts.
 export const DEDICATED_BINDINGS = ["HYPERDRIVE_DEDICATED_1"] as const;
 export type DedicatedBinding = (typeof DEDICATED_BINDINGS)[number];
 

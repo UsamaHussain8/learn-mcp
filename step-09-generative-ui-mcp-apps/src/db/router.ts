@@ -49,7 +49,7 @@ export async function readRoute(db: Db, orgId: string): Promise<Route> {
 export function connectionStringFor(route: Pick<Route, "database">): string {
   const binding = (env as unknown as Record<string, Hyperdrive | undefined>)[route.database];
   // A route naming a binding this deployment doesn't have is a setup mistake
-  // (wrangler.jsonc and DEDICATED_BINDINGS disagree). Refuse rather than guess.
+  // (cloudflare.config.ts and DEDICATED_BINDINGS disagree). Refuse rather than guess.
   if (!binding?.connectionString) throw new RouteError(`This Worker has no ${route.database} binding.`);
   return binding.connectionString;
 }

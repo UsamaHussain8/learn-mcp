@@ -72,7 +72,7 @@ None today. Step 5 removed the notes resource and prompt. Any later resource or 
 | --- | --- | --- |
 | Neon (shared) | `forTenant` → `withTenant` → `inTenant`: `BEGIN`, `set_config('app.tenant_id', $1, true)`, work, then `COMMIT` or `ROLLBACK` | Unchanged, behind the router |
 | Neon (dedicated) | n/a | Same `inTenant` on the enterprise company's own Hyperdrive binding. RLS is still set, so a wrongly routed request sees nothing |
-| `tenants` table | n/a | `(org_id, tier, database_binding)` in the shared database, under RLS, read once per request inside the company's own transaction. It holds no secrets: the binding name points at a Hyperdrive config in `wrangler.jsonc` |
+| `tenants` table | n/a | `(org_id, tier, database_binding)` in the shared database, under RLS, read once per request inside the company's own transaction. It holds no secrets: the binding name points at a Hyperdrive config in `cloudflare.config.ts` |
 | Workers KV | Not bound in step 06 | Bound in step 07 for the settings cache. Every key is built by `tenantKey()`, never by hand |
 | D1 | Auth data only | Unchanged. No business data goes in D1 |
 | Later steps | n/a | `tenantObjectName()` for Durable Objects (step 11) and a `TenantEnvelope { orgId, userId, requestId }` for queue messages, Workflow runs, tasks and events (steps 12 to 15). They are defined now so later steps start multi-tenant |
@@ -125,7 +125,7 @@ The server sends no email, so an invitation link proves nothing about who holds 
 Because the server sends no verification email either, sign-ups with email and password are never verified. Until email sending (or SSO with a provider that verifies addresses) is added, an operator has to mark the invitee's address as verified by hand, after confirming who they are some other way:
 
 ```
-npx wrangler d1 execute learn-mcp-step-09-auth --remote --command "UPDATE [user] SET emailVerified = 1 WHERE email = 'person@example.com'"
+npx cf d1 query 243b6cb4-51b1-4d69-a5f0-326084a1f138 --sql "UPDATE [user] SET emailVerified = 1 WHERE email = 'person@example.com'"
 ```
 
 That command bypasses the product, so it belongs only in the bootcamp. A real deployment would send verification and invitation emails, for example through Cloudflare Email Routing or an email API.

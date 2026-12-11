@@ -66,7 +66,7 @@ const mcp = requireMcpAuth(
 );
 
 // The default export must be an object with fetch, not the handler itself,
-// because Wrangler treats a default-exported function as a WorkerEntrypoint.
+// because the Workers runtime treats a default-exported function as a WorkerEntrypoint.
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);

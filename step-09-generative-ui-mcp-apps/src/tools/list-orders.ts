@@ -1,54 +1,12 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
 import { CursorError, listOrders, type OrderRow } from "../sales/orders";
+import { fitOrdersPage } from "../sales/payload";
+import { ListOrdersInput, ListOrdersOutput } from "../sales/shapes";
+import { WIDGET_URIS } from "../widgets/resources";
 import { databaseError, toolError } from "./errors";
-
-const day = (what: string) => z.iso.date().optional().describe(`${what}, as YYYY-MM-DD. Leave out for no limit.`);
-
-const Input = z
-  .object({
-    from: day("Only orders on or after this day"),
-    to: day("Only orders on or before this day"),
-    customer: z
-      .string()
-      .trim()
-      .min(2)
-      .max(100)
-      .optional()
-      .describe("Only this customer's orders: part of the customer's name (any case), or their full email."),
-    product: z
-      .string()
-      .trim()
-      .min(2)
-      .max(100)
-      .optional()
-      .describe("Only orders with at least one line for this product: part of the product name (any case)."),
-    limit: z.number().int().min(1).max(50).default(20).describe("Orders per page, 1 to 50. Default 20."),
-    cursor: z
-      .string()
-      .max(200)
-      .optional()
-      .describe("next_cursor from the previous page, to get the next one. Send the same filters with it. Leave out for the first page."),
-  })
-  .refine((v) => !v.from || !v.to || v.from <= v.to, { message: "from must be on or before to.", path: ["from"] });
-
-const Order = z.object({
-  order_id: z.number().int().describe("The company's own order number."),
-  order_date: z.string().describe("YYYY-MM-DD."),
-  customer: z.string(),
-  city: z.string().describe("The customer's city now."),
-  lines: z.number().int().describe("How many different products the order has."),
-  units: z.number().int(),
-  total: z.number().describe("What the customer paid for the whole order, in PKR."),
-});
-
-const Output = z.object({
-  orders: z.array(Order).describe("One page, newest first."),
-  matching_orders: z.number().int().describe("How many orders match the filters in total, across all pages."),
-  next_cursor: z.string().nullable().describe("Pass this as cursor to get the next page. null on the last page."),
-});
 
 function asText(orders: OrderRow[], matching: number, next: string | null): string {
   if (matching === 0) return "No orders match those filters.";
@@ -58,24 +16,32 @@ function asText(orders: OrderRow[], matching: number, next: string | null): stri
 }
 
 export function registerListOrders(server: McpServer, tenant: Tenant): void {
-  server.registerTool(
+  // registerAppTool is registerTool plus the MCP Apps link: _meta.ui.resourceUri
+  // tells a host that supports MCP Apps to render the OrdersTable widget with
+  // this tool's result. Hosts without MCP Apps ignore it and still get the
+  // same text and structuredContent as before.
+  registerAppTool(
+    server,
     "list_orders",
     {
       title: "List orders",
       description:
-        "List the user's company's orders, newest first, one page at a time, with each order's date, customer, " +
-        "number of lines, units and total in PKR. Filter by a date range, a customer and a product. Use it to find " +
-        "or show specific orders (\"Data Darbar's orders in March\", \"who bought the Oak Office Desk?\"). For " +
-        "totals and rankings use get_sales_summary instead of paging through every order. If next_cursor is set, " +
-        "there are more orders: ask for the next page only if the user needs it.",
-      inputSchema: Input,
-      outputSchema: Output,
+        "Show individual orders of the user's company, newest first, one page at a time: each order's number, date, " +
+        "customer, city, lines, units and total in PKR. Filter by date range, customer and product. Use it when the " +
+        "user wants to see, browse or find SPECIFIC orders: \"show my orders from March\", \"Data Darbar's orders\", " +
+        "\"who bought the Oak Office Desk?\", \"list the latest orders\". Don't use it for totals, trends or rankings " +
+        "(\"how are sales\", \"best products\"): use get_sales_summary. Don't use it to place an order: use start_order. " +
+        "The user sees an interactive orders table they can sort and page through; clients without one get the same " +
+        "orders as text. If next_cursor is set there are more orders: ask for the next page only if the user needs it.",
+      inputSchema: ListOrdersInput,
+      outputSchema: ListOrdersOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      _meta: { ui: { resourceUri: WIDGET_URIS.ordersTable } },
     },
     async ({ from, to, customer, product, limit, cursor }) => {
       try {
-        const page = await forTenant(tenant, (db) =>
-          listOrders(db, tenant.orgId, { from, to, customer, product }, limit, cursor),
+        const page = fitOrdersPage(
+          await forTenant(tenant, (db) => listOrders(db, tenant.orgId, { from, to, customer, product }, limit, cursor)),
         );
         return {
           content: [{ type: "text", text: asText(page.orders, page.matching_orders, page.next_cursor) }],

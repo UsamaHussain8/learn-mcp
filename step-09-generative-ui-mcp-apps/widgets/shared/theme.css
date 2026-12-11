@@ -1,0 +1,179 @@
+/*
+ * Host theming. The host sends its colours and fonts as CSS variables, and
+ * its light or dark theme as data-theme on <html> (useHostStyles applies
+ * both). The values after each comma are only fallbacks for a host that sends
+ * none: light by default, dark when the host says dark, or, with no word from
+ * the host, when the operating system prefers dark.
+ */
+:root {
+  color-scheme: light;
+  --sr-bg: var(--color-background-primary, #ffffff);
+  --sr-bg-muted: var(--color-background-secondary, #f4f4f5);
+  --sr-text: var(--color-text-primary, #18181b);
+  --sr-text-muted: var(--color-text-secondary, #52525b);
+  --sr-border: var(--color-border-primary, #e4e4e7);
+  --sr-danger: var(--color-text-danger, #b91c1c);
+  --sr-accent: var(--color-ring-primary, #2563eb);
+  --sr-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  --sr-radius: var(--border-radius-md, 8px);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sr-bg: var(--color-background-primary, #18181b);
+  --sr-bg-muted: var(--color-background-secondary, #27272a);
+  --sr-text: var(--color-text-primary, #f4f4f5);
+  --sr-text-muted: var(--color-text-secondary, #a1a1aa);
+  --sr-border: var(--color-border-primary, #3f3f46);
+  --sr-danger: var(--color-text-danger, #f87171);
+  --sr-accent: var(--color-ring-primary, #60a5fa);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --sr-bg: var(--color-background-primary, #18181b);
+    --sr-bg-muted: var(--color-background-secondary, #27272a);
+    --sr-text: var(--color-text-primary, #f4f4f5);
+    --sr-text-muted: var(--color-text-secondary, #a1a1aa);
+    --sr-border: var(--color-border-primary, #3f3f46);
+    --sr-danger: var(--color-text-danger, #f87171);
+    --sr-accent: var(--color-ring-primary, #60a5fa);
+  }
+}
+
+body {
+  margin: 0;
+  /* 12px of our own, plus the host's safe-area insets (set by useStockroomApp). */
+  padding: calc(12px + var(--sr-safe-top, 0px)) calc(12px + var(--sr-safe-right, 0px))
+    calc(12px + var(--sr-safe-bottom, 0px)) calc(12px + var(--sr-safe-left, 0px));
+  background: var(--sr-bg);
+  color: var(--sr-text);
+  font-family: var(--sr-font);
+  font-size: 14px;
+}
+
+.sr-muted { color: var(--sr-text-muted); }
+.sr-error { color: var(--sr-danger); }
+
+/* Keyboard users always see where focus is. */
+:focus-visible {
+  outline: 2px solid var(--sr-accent);
+  outline-offset: 2px;
+}
+
+.sr-card {
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg-muted);
+  padding: 12px;
+}
+
+.sr-card pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+}
+
+.sr-button {
+  font: inherit;
+  color: var(--sr-text);
+  background: var(--sr-bg-muted);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.sr-button:disabled { opacity: 0.6; cursor: progress; }
+
+/* Tables (OrdersTable). Wide tables scroll sideways instead of overflowing. */
+.sr-table-wrap { overflow-x: auto; }
+.sr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.sr-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 8px;
+}
+.sr-table th,
+.sr-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--sr-border);
+  text-align: left;
+  white-space: nowrap;
+}
+.sr-table th { color: var(--sr-text-muted); font-weight: 600; }
+.sr-table .sr-num { text-align: right; }
+.sr-sort {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.sr-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+/* Hidden on screen, still read by screen readers. */
+.sr-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Charts (SalesChart). */
+.sr-figure { margin: 0; }
+.sr-caption { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.sr-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 12px;
+}
+.sr-totals dt { color: var(--sr-text-muted); font-size: 12px; }
+.sr-totals dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sr-chart { width: 100%; height: auto; display: block; }
+.sr-chart .sr-bar { fill: var(--sr-accent); }
+.sr-chart .sr-grid { stroke: var(--sr-border); stroke-width: 1; }
+.sr-chart .sr-axis { fill: var(--sr-text-muted); font-size: 11px; font-family: var(--sr-font); }
+.sr-chart .sr-label { fill: var(--sr-text); font-size: 12px; font-family: var(--sr-font); }
+
+/* Forms (OrderForm). */
+.sr-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.sr-form legend { font-size: 15px; font-weight: 600; padding: 0; margin-bottom: 4px; }
+.sr-form label { color: var(--sr-text-muted); font-size: 12px; margin-top: 6px; }
+.sr-form input,
+.sr-form select {
+  font: inherit;
+  color: var(--sr-text);
+  background: var(--sr-bg);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  padding: 6px 8px;
+  max-width: 100%;
+}
+.sr-form input[type="number"] { width: 7em; text-align: right; }
+.sr-lines { margin: 8px 0; }
+.sr-lines td { vertical-align: middle; }
+.sr-primary {
+  background: var(--sr-accent);
+  border-color: var(--sr-accent);
+  color: var(--color-text-inverse, #ffffff);
+}
+.sr-form .sr-card { margin-top: 12px; }

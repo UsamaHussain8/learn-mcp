@@ -17,7 +17,7 @@
 //
 // Only these scripts use the owner: the Worker signs in through Hyperdrive as
 // stockroom_connector, which can't change the schema. The owner strings are
-// never in .dev.vars, because wrangler dev hands .dev.vars to the Worker.
+// never in .dev.vars, because cf dev hands .dev.vars to the Worker.
 //
 // It runs in Node (22.18 or newer runs TypeScript directly), not in the Worker,
 // and reads the connection strings from a git-ignored file you name, so they

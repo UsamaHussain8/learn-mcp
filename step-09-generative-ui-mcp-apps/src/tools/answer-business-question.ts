@@ -50,12 +50,13 @@ export function registerAnswerBusinessQuestion(server: McpServer, tenant: Tenant
     {
       title: "Answer a sales question",
       description:
-        "Answer one of ten fixed business questions from the user's company's sales data: revenue by month, " +
-        "best products and customers, revenue by category or city, average order value, repeat and inactive " +
-        "customers, products with no sales, and price changes. Use it for questions like \"who bought the most " +
-        "last month?\" or \"what sells best?\". Pick the closest question and set year or limit if the user " +
-        "gives them. It can't run other queries: if no question fits, say so instead of guessing. Revenue is " +
-        "the price actually paid, in PKR.",
+        "Answer one of ten fixed business questions from the user's company's sales data: revenue by month, best " +
+        "products and customers, revenue by category or city, average order value, repeat and inactive customers, " +
+        "products with no sales, and price changes. Use it for the questions get_sales_summary can't answer: by category " +
+        "or city, average order value, repeat or inactive customers, products that never sold, price changes. For revenue " +
+        "by month, product or customer prefer get_sales_summary, which the user also sees as a chart. Pick the closest " +
+        "question and set year or limit if the user gives them. It can't run other queries: if no question fits, say so " +
+        "instead of guessing. Revenue is the price actually paid, in PKR. Its answer is text only.",
       inputSchema: Input,
       outputSchema: Output,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

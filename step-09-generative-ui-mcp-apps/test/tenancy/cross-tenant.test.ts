@@ -9,6 +9,7 @@ import { embedProductDescriptions, replacePolicyDocument } from "../../src/retri
 import { BUSINESS_TABLES } from "../../src/sales/schema";
 import { QUESTION_NAMES } from "../../src/sales/questions";
 import { tenantKey } from "../../src/tenant/names";
+import { WIDGET_URIS } from "../../src/widgets/resources";
 import { callTool, rpc, type ToolResult } from "../mcp";
 import { connectToCompany, ORIGIN, type SignedIn, signUpAndConnect } from "../oauth";
 
@@ -219,6 +220,13 @@ const ATTACKS: Record<string, Attack> = {
     { customer: await aCustomerEmail(a), lines: [{ product: await aProductName(v), quantity: 1 }], confirmed: true },
     { customer: await aCustomerEmail(v), lines: [{ product: await aProductName(v), quantity: 1 }] },
   ],
+  // start_order (step 9) rejects unknown keys too. It lists the caller's own
+  // customers and products for the order form; the attack is hinting the
+  // victim's customer and product, hoping the form lists them.
+  start_order: async (_a, v) => [
+    {},
+    { customer: await aCustomerEmail(v), lines: [{ product: await aProductName(v), quantity: 1 }] },
+  ],
   // The victim's own marked rule and product names, word for word: the
   // closest possible match, if a search could see across companies.
   search_sales_policy: async (_a, v) => [
@@ -251,13 +259,14 @@ const ATTACKS: Record<string, Attack> = {
 const ATTACK_POLICY = "# Attack rules\n\n1. A rule smuggled in for another company.\n";
 
 // Text a tool echoes back from the attacker's own arguments isn't a leak:
-// invite_member repeats the email it was given, and create_order's "no such
-// customer" names the customer it was asked for. Everything else is checked.
+// invite_member repeats the email it was given, create_order's "no such
+// customer" names the customer it was asked for, and start_order hands its
+// hints back to the form. Everything else is checked.
 function echoed(name: string, args: Record<string, unknown>): Set<string> {
   if (name === "invite_member" || name === "remove_member") return new Set([String(args.email)]);
-  if (name === "create_order") {
-    const lines = args.lines as { product: string }[];
-    return new Set([String(args.customer), ...lines.map((l) => l.product)]);
+  if (name === "create_order" || name === "start_order") {
+    const lines = (args.lines ?? []) as { product: string }[];
+    return new Set([...(args.customer ? [String(args.customer)] : []), ...lines.map((l) => l.product)]);
   }
   return new Set();
 }
@@ -420,8 +429,10 @@ describe("guessed order IDs", () => {
 // ---------------------------------------------------------------------------
 
 describe("resources, prompts and note URIs", () => {
-  // This step serves tools only. There are no resources, resource templates,
-  // prompts or notes, so each of these must fail rather than return anything.
+  // The only resources are step 9's widgets: the same code for every company,
+  // holding no data. So listing resources must return exactly those widgets
+  // and nothing of another company's, there are no resource templates, and
+  // prompts, notes and any other URI must fail rather than return anything.
   const uris = (v: Company) => [
     `notes://${v.orgId}/1`,
     `note://org:${v.orgId}:note:1`,
@@ -434,17 +445,29 @@ describe("resources, prompts and note URIs", () => {
   it.each(["A", "B", "C"] as const)("company %s can list, read or get nothing of another company's", async (key) => {
     const a = companies[key];
     for (const v of others(a)) {
+      const listed = await rpc<{ resources: { uri: string }[] }>("resources/list", {}, 1, a.user.accessToken);
+      expect(listed.result?.resources.map((r) => r.uri).sort()).toEqual(Object.values(WIDGET_URIS).sort());
+      expect(leakOf(v, listed)).toBeUndefined();
+      const templates = await rpc<{ resourceTemplates?: unknown[] }>("resources/templates/list", {}, 2, a.user.accessToken);
+      expect(templates.result?.resourceTemplates ?? []).toEqual([]);
+      expect(leakOf(v, templates)).toBeUndefined();
+
+      // With resources now served, "Resource not found" echoes the URI the
+      // caller sent. That is the caller's own input, not another company's
+      // data, so it is blanked out before looking for a leak.
+      const reads = await Promise.all(
+        uris(v).map(async (uri, i) => ({ sent: uri, reply: await rpc("resources/read", { uri }, 10 + i, a.user.accessToken) })),
+      );
       const replies = [
-        await rpc("resources/list", {}, 1, a.user.accessToken),
-        await rpc("resources/templates/list", {}, 2, a.user.accessToken),
-        await rpc("prompts/list", {}, 3, a.user.accessToken),
-        await rpc("prompts/get", { name: "sales_review", arguments: { org_id: v.orgId } }, 4, a.user.accessToken),
-        ...(await Promise.all(uris(v).map((uri, i) => rpc("resources/read", { uri }, 10 + i, a.user.accessToken)))),
+        { sent: "", reply: await rpc("prompts/list", {}, 3, a.user.accessToken) },
+        { sent: "", reply: await rpc("prompts/get", { name: "sales_review", arguments: { org_id: v.orgId } }, 4, a.user.accessToken) },
+        ...reads,
       ];
-      for (const reply of replies) {
+      for (const { sent, reply } of replies) {
         expect(reply.error, JSON.stringify(reply)).toBeDefined();
         expect(reply.result).toBeUndefined();
-        expect(leakOf(v, reply)).toBeUndefined();
+        const withoutEcho = sent ? JSON.parse(JSON.stringify(reply).replaceAll(sent, "<requested uri>")) : reply;
+        expect(leakOf(v, withoutEcho), JSON.stringify(reply)).toBeUndefined();
       }
     }
   });

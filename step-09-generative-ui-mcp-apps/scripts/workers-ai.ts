@@ -5,7 +5,7 @@
 //   WORKERS_AI_ACCOUNT_ID=<your Cloudflare account ID>
 //   WORKERS_AI_API_TOKEN=<a token with Workers AI Read and Edit>
 //
-// The name is WORKERS_AI_API_TOKEN, never CLOUDFLARE_API_TOKEN: Wrangler uses
+// The name is WORKERS_AI_API_TOKEN, never CLOUDFLARE_API_TOKEN: cf (and Wrangler) use
 // a CLOUDFLARE_API_TOKEN it finds for deploys too, and this token should only
 // ever be able to run models.
 import { readFileSync } from "node:fs";
