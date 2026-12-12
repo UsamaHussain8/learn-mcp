@@ -1,0 +1,104 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { SkillsExtension } from "@modelcontextprotocol/server/ext/skills";
+import { createSkillSource, SKILLS_BASE_URI, SKILLS_CACHE_HINT } from "./skills/source";
+import { registerAddPolicyDocument } from "./tools/add-policy-document";
+import { registerAnswerBusinessQuestion } from "./tools/answer-business-question";
+import { registerUpdateCompanyPlaybook } from "./tools/company-playbook";
+import { registerCreateOrder } from "./tools/create-order";
+import { registerDescribeSchema } from "./tools/describe-schema";
+import { registerFindProducts } from "./tools/find-products";
+import { registerGetSalesSummary } from "./tools/get-sales-summary";
+import { registerGetCompanySettings, registerUpdateCompanySettings } from "./tools/company-settings";
+import { registerInviteMember } from "./tools/invite-member";
+import { registerListCompanyMembers } from "./tools/list-company-members";
+import { registerListMyCompanies } from "./tools/list-my-companies";
+import { registerListOrders } from "./tools/list-orders";
+import { registerRemoveMember } from "./tools/remove-member";
+import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerStartOrder } from "./tools/start-order";
+import type { Tenant } from "./tenant/tenant";
+import { registerWidgetResources } from "./widgets/resources";
+
+// The factory: createMcpHandler calls this once per request, so every request
+// gets a brand-new McpServer. One Worker isolate serves many requests at once,
+// so nothing about a request may live in module scope.
+// `tenant` is the request's tenant context: the company the token speaks for,
+// the user, their current role and the company's tier, resolved once per
+// request from the verified token and D1 (src/tenant/tenant.ts). Every tool,
+// resource and prompt receives it from here, never from its own arguments, and
+// none of them accepts a company or user ID as input.
+//
+// Step 5 replaced the KV notes tools, resource and prompt from steps 2 to 4
+// with read-only sales tools over Neon Postgres (src/db/, src/sales/). None of
+// them accepts SQL: they run fixed queries, filtered by the tenant's company.
+// From step 6 they reach Neon through Hyperdrive as stockroom_connector.
+// compare_designs is gone: it read the step 5 sample sheet in the staging
+// schema, outside the tenant's company, which the connector may not read.
+// The same for every caller: it names a shared skill only, never a company's.
+const SERVER_INSTRUCTIONS =
+  "Stockroom's sales assistant for the user's own company. For a monthly or period sales review (for example \"how did we do " +
+  `last month?"), load the skill at ${SKILLS_BASE_URI}monthly-sales-review/SKILL.md (with skills/get, or resources/read ` +
+  "if your client has no skills support) and follow it.";
+
+export function createServer(tenant: Tenant): McpServer {
+  const server = new McpServer(
+    {
+      name: "learn-mcp-step-10",
+      version: "0.1.0",
+    },
+    // Sent to the client with the server's capabilities (server/discover, or
+    // initialize for older clients). It points the model at the skill by its
+    // URI, so a client without the skills extension can still load it.
+    { instructions: SERVER_INSTRUCTIONS },
+  );
+
+  // MCP Apps widgets (step 9): the React UIs, as ui:// resources.
+  registerWidgetResources(server);
+
+  // Read-only sales tools, scoped to the tenant's company.
+  registerDescribeSchema(server, tenant);
+  registerAnswerBusinessQuestion(server, tenant);
+  registerListOrders(server, tenant);
+  registerGetSalesSummary(server, tenant);
+
+  // Search by meaning (step 8): the company's own sales policies, cited by
+  // file and line or abstaining, and its products by what they're for.
+  registerSearchSalesPolicy(server, tenant);
+  registerFindProducts(server, tenant);
+
+  // Writes one order, in one transaction, for the tenant's company.
+  registerCreateOrder(server, tenant);
+  // Opens the OrderForm widget (step 9): reads customers and products only;
+  // the form calls create_order itself, through the host.
+  registerStartOrder(server, tenant);
+
+  // The user's own companies, and how to switch (by reconnecting).
+  registerListMyCompanies(server, tenant);
+
+  // The company's settings: anyone reads, admins change (cached in KV).
+  registerGetCompanySettings(server, tenant);
+  registerUpdateCompanySettings(server, tenant);
+  // The company's playbook (step 10): admins change it; everyone reads it
+  // through the company-playbook skill.
+  registerUpdateCompanyPlaybook(server, tenant);
+
+  // Admin-only: each checks the tenant's current role itself.
+  registerListCompanyMembers(server, tenant);
+  registerInviteMember(server, tenant);
+  registerRemoveMember(server, tenant);
+  registerAddPolicyDocument(server, tenant);
+
+  // Skills over MCP (step 10): skills/list, skills/get, and each skill file as a
+  // skill://stockroom/... resource, for this caller's company only. One skills
+  // extension per server: createSkillSource serves the shared skills and the
+  // company's own playbook, all through this one source. It must be
+  // attached before the server is connected, which createMcpHandler does
+  // after this factory returns.
+  new SkillsExtension({
+    source: createSkillSource(tenant),
+    baseUri: SKILLS_BASE_URI,
+    cacheHint: SKILLS_CACHE_HINT,
+  }).attach(server);
+
+  return server;
+}

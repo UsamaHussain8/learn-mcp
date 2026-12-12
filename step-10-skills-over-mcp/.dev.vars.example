@@ -1,0 +1,57 @@
+# Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
+# Generate a secret with: npx auth secret   (or: openssl rand -base64 32)
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+# Local URL, so the OAuth issuer and /mcp resource match `npm run dev` (cf dev on port 8787).
+BETTER_AUTH_URL=http://localhost:8787
+#
+# No database string here. cf dev hands everything in .dev.vars to the
+# Worker, and from step 6 the Worker reaches Neon only through its HYPERDRIVE
+# binding, signed in as stockroom_connector. The strings live in these
+# git-ignored files instead:
+#
+# .env               read by cf itself (not given to the Worker while
+#                    .dev.vars exists). `npm run dev` connects each HYPERDRIVE
+#                    binding to one of these strings: the CONNECTOR role on the
+#                    step-10-dev branch, direct (Neon's pooler off), password
+#                    included. One per tenant database (TENANCY.md):
+#   CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_connector:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#   CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_DEDICATED_1=postgresql://stockroom_connector:PASSWORD@HOST.neon.tech/stockroom_dedicated_1?sslmode=verify-full
+#
+# .dev.vars.step-10-dev  read by `npm run db:migrate:all:dev`, `npm run db:seed:dev`
+#                    and `npm run tenant:set-tier:dev`: the OWNER's direct
+#                    strings for every tenant database on the step-10-dev branch.
+#                    The migration script stops if any is missing, so no
+#                    database is ever left behind.
+#   OWNER_DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#   OWNER_DATABASE_URL_HYPERDRIVE_DEDICATED_1=postgresql://neondb_owner:PASSWORD@HOST.neon.tech/stockroom_dedicated_1?sslmode=verify-full
+#
+# .dev.vars.step-10  the same three scripts' :step-10 versions read this: the
+#                    OWNER's direct strings for every tenant database on the
+#                    step-10 branch (production). The deployed Worker never
+#                    sees them: it uses Hyperdrive, whose configs hold the
+#                    connector's strings.
+#   OWNER_DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST.neon.tech/neondb?sslmode=verify-full
+#   OWNER_DATABASE_URL_HYPERDRIVE_DEDICATED_1=postgresql://neondb_owner:PASSWORD@HOST.neon.tech/stockroom_dedicated_1?sslmode=verify-full
+#
+# .dev.vars.test     read by `npm test`, which makes a database for the run,
+#                    plus a dedicated one beside it, migrates both as the
+#                    owner, gives stockroom_connector a password for that
+#                    run, points the HYPERDRIVE bindings at them
+#                    as the connector, runs the tests and deletes it. Fill in ONE option:
+#   A (recommended): a throwaway Neon branch per run, made from the project's
+#   default branch. API key: Neon console, Account settings, API keys.
+#   Project ID: Project settings.
+#     NEON_API_KEY=
+#     NEON_PROJECT_ID=
+#   B: a local Postgres you run, with a role that may CREATE DATABASE and CREATE ROLE.
+#   It needs pgvector installed, and the vector extension created by a superuser
+#   in template1 (CREATE EXTENSION vector;), because migration 0009 uses it.
+#     TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@localhost:5432/postgres
+#
+# .dev.vars.workers-ai  read by `npm run embed:dev` and `npm run embed:step-10`
+#                    (scripts/embed.ts), which call Workers AI's bge-m3 over
+#                    HTTPS from your computer. Create an API token in the
+#                    Cloudflare dashboard with Workers AI Read and Edit only.
+#                    Never name it CLOUDFLARE_API_TOKEN: cf and Wrangler would use it.
+#   WORKERS_AI_ACCOUNT_ID=your-cloudflare-account-id
+#   WORKERS_AI_API_TOKEN=
