@@ -122,7 +122,7 @@ describe("list_orders", () => {
 
   it("shows only the caller's company, even with another company's cursor", async () => {
     const theirs = await page({}, omar);
-    expect(theirs).toEqual({ orders: [], matching_orders: 0, next_cursor: null });
+    expect(theirs).toEqual({ currency: "PKR", orders: [], matching_orders: 0, next_cursor: null });
     const sanas = await page({ limit: 5 });
     const replayed = await page({ limit: 5, cursor: sanas.next_cursor }, omar);
     expect(replayed.orders).toEqual([]);
@@ -174,6 +174,6 @@ describe("get_sales_summary", () => {
 
   it("shows nothing of another company", async () => {
     const s = await summary({ group_by: "customer" }, omar);
-    expect(s).toEqual({ group_by: "customer", rows: [], everything_else: null, totals: { groups: 0, orders: 0, units: 0, revenue: 0 } });
+    expect(s).toEqual({ currency: "PKR", group_by: "customer", rows: [], everything_else: null, totals: { groups: 0, orders: 0, units: 0, revenue: 0 } });
   });
 });

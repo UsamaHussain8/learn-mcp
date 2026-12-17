@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { CurrencyField } from "../settings/currencies";
 
 // The shapes of list_orders' input and output, in a module of their own that
-// imports nothing but Zod. The tool (src/tools/list-orders.ts) validates with
+// imports nothing but Zod (and the Zod-only currency list). The tool (src/tools/list-orders.ts) validates with
 // them, and the OrdersTable widget (widgets/orders-table) uses their TypeScript
 // types with `import type`, which disappears at build time: the widget gets
 // the same field names as the tool without bundling Zod or any server code.
@@ -46,6 +47,7 @@ export const OrderSummary = z.object({
 });
 
 export const ListOrdersOutput = z.object({
+  currency: CurrencyField,
   orders: z.array(OrderSummary).describe("One page, newest first."),
   matching_orders: z.number().int().describe("How many orders match the filters in total, across all pages."),
   next_cursor: z.string().nullable().describe("Pass this as cursor to get the next page. null on the last page."),
@@ -84,6 +86,7 @@ export const SalesSummaryInput = z
   .refine((v) => !v.from || !v.to || v.from <= v.to, { message: "from must be on or before to.", path: ["from"] });
 
 export const SalesSummaryOutput = z.object({
+  currency: CurrencyField,
   group_by: z.enum(GROUP_BY),
   rows: z
     .array(
@@ -166,6 +169,7 @@ export const CreateOrderInput = z
   });
 
 export const CreateOrderOutput = z.object({
+  currency: CurrencyField,
   status: z
     .enum(["preview", "created"])
     .describe("preview: checked and priced, NOT saved; ask the user to confirm. created: saved."),
@@ -210,6 +214,7 @@ export const StartOrderInput = z.strictObject({
 });
 
 export const StartOrderOutput = z.object({
+  currency: CurrencyField,
   customers: z
     .array(z.object({ name: z.string(), email: z.string(), city: z.string() }))
     .describe(`The company's customers, by name, at most ${ORDER_FORM_LIMIT}.`),

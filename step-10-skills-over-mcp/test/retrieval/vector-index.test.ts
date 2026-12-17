@@ -16,9 +16,14 @@ const SHARED = () => env.HYPERDRIVE.connectionString;
 const newOrg = () => `org${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}`;
 
 // Deterministic pseudo-random vectors, so a failure can be reproduced.
+// Rounded to 4 decimals: pgvector stores 32-bit floats anyway, and the shorter
+// text cuts the 1,500-passage upload to Neon to about a third (31 MB to 11 MB).
+// Rounding doesn't change the small company's three nearest passages: they
+// are the same lines, and the gap at the cut (about 0.0017 in cosine
+// distance) is far bigger than anything rounding moves.
 function vectors(count: number, seed: number): number[][] {
   let x = seed >>> 0 || 1;
-  const next = () => ((x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 2 ** 32 - 0.5;
+  const next = () => Math.round((((x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 2 ** 32 - 0.5) * 1e4) / 1e4;
   return Array.from({ length: count }, () => Array.from({ length: EMBEDDING_DIMENSIONS }, next));
 }
 
@@ -44,10 +49,13 @@ describe("search with the HNSW index", () => {
   const big = newOrg();
   const query = vectors(1, 7)[0]!;
 
+  // Loading 1,512 passages into a remote Neon branch (and updating the HNSW
+  // index for each) can take about a minute on a slow connection, so this one
+  // hook gets 3 minutes instead of the suite's 60 seconds.
   beforeAll(async () => {
     await addPassages(big, vectors(1500, 1)); // a large company beside...
     await addPassages(small, vectors(12, 2)); // ...a small one, in the same table
-  });
+  }, 180_000);
 
   it("is used by the planner when the exact scan is ruled out", async () => {
     const plan = await withTenant(SHARED(), { orgId: small }, async (db) => {

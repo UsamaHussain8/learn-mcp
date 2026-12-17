@@ -5,6 +5,8 @@ import { forTenant } from "../db/for-tenant";
 import { embedderFor } from "../retrieval/embed";
 import { searchProductsHybrid } from "../retrieval/search";
 import type { Tenant } from "../tenant/tenant";
+import { CurrencyField } from "../settings/currencies";
+import { type Currency, currencyFor } from "../settings/settings";
 import { databaseError } from "./errors";
 import { embeddingError, modelMismatch } from "./search-errors";
 
@@ -42,6 +44,7 @@ const Product = z.object({
 });
 
 const Output = z.object({
+  currency: CurrencyField,
   abstained: z.boolean().describe("true when no product is close enough."),
   message: z.string().nullable().describe("What to tell the user when abstained is true; null otherwise."),
   products: z.array(Product).max(5).describe("Closest first. Empty when abstained."),
@@ -50,9 +53,9 @@ const Output = z.object({
 });
 type Output = z.infer<typeof Output>;
 
-function asText(out: Output): string {
+function asText(out: Output, currency: Currency): string {
   if (out.abstained) return out.message!;
-  const lines = out.products.map((p) => `- ${p.name}${p.sku ? ` [${p.sku}]` : ""} (${p.category}, PKR ${p.list_price}, ${p.similarity === null ? `matched by ${p.matched_by.join(" and ")}` : `similarity ${p.similarity}`}): ${p.description}`);
+  const lines = out.products.map((p) => `- ${p.name}${p.sku ? ` [${p.sku}]` : ""} (${p.category}, ${currency} ${p.list_price}, ${p.similarity === null ? `matched by ${p.matched_by.join(" and ")}` : `similarity ${p.similarity}`}): ${p.description}`);
   return `Products from the company's catalog, closest first. Name only these, and say which description you relied on:\n${lines.join("\n")}`;
 }
 
@@ -83,8 +86,12 @@ export function registerFindProducts(server: McpServer, tenant: Tenant): void {
       }
 
       let outcome;
+      let currency: Currency;
       try {
-        outcome = await forTenant(tenant, (db) => searchProductsHybrid(db, tenant.orgId, embedder.model, vector, query, limit));
+        [outcome, currency] = await Promise.all([
+          forTenant(tenant, (db) => searchProductsHybrid(db, tenant.orgId, embedder.model, vector, query, limit)),
+          currencyFor(tenant),
+        ]);
       } catch (err) {
         return databaseError("find_products", err);
       }
@@ -92,11 +99,11 @@ export function registerFindProducts(server: McpServer, tenant: Tenant): void {
       if (outcome.status === "model_mismatch") return modelMismatch("product descriptions", outcome.stored, embedder.model);
       const out: Output =
         outcome.status === "empty"
-          ? { abstained: true, message: NO_DESCRIPTIONS_MESSAGE, products: [], best_similarity: null, threshold: null }
+          ? { currency, abstained: true, message: NO_DESCRIPTIONS_MESSAGE, products: [], best_similarity: null, threshold: null }
           : outcome.hits.length === 0
-            ? { abstained: true, message: NO_MATCH_MESSAGE, products: [], best_similarity: outcome.best, threshold: outcome.threshold }
-            : { abstained: false, message: null, products: outcome.hits, best_similarity: outcome.best, threshold: outcome.threshold };
-      return { content: [{ type: "text", text: asText(out) }], structuredContent: out };
+            ? { currency, abstained: true, message: NO_MATCH_MESSAGE, products: [], best_similarity: outcome.best, threshold: outcome.threshold }
+            : { currency, abstained: false, message: null, products: outcome.hits, best_similarity: outcome.best, threshold: outcome.threshold };
+      return { content: [{ type: "text", text: asText(out, currency) }], structuredContent: out };
     },
   );
 }

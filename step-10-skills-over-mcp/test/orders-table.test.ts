@@ -60,6 +60,7 @@ describe("list_orders and the OrdersTable widget", () => {
 describe("the payload guard", () => {
   // 50 orders (list_orders' largest page) with absurdly long names.
   const longPage = {
+    currency: "PKR" as const,
     orders: Array.from({ length: 50 }, (_, i) => ({
       order_id: i + 1,
       order_date: "2026-12-10",
@@ -85,7 +86,7 @@ describe("the payload guard", () => {
   });
 
   it("leaves ordinary names alone", () => {
-    const page = { orders: [{ ...longPage.orders[0]!, customer: "Data Darbar", city: "Lahore" }], matching_orders: 1, next_cursor: null };
+    const page = { currency: "PKR" as const, orders: [{ ...longPage.orders[0]!, customer: "Data Darbar", city: "Lahore" }], matching_orders: 1, next_cursor: null };
     expect(fitOrdersPage(page)).toEqual(page);
   });
 });

@@ -1,7 +1,7 @@
 import type { McpUiToolResultNotification } from "@modelcontextprotocol/ext-apps";
 // Types only: erased at build time, so no server code or Zod lands in the widget.
 import type { SalesSummaryResult } from "../../src/sales/shapes";
-import { formatPkr } from "../shared/format";
+import { currencyOf, formatMoney } from "../shared/format";
 
 // get_sales_summary's result as a chart, drawn as plain SVG (no chart
 // library, which would add hundreds of KB to the widget):
@@ -17,7 +17,13 @@ type Row = SalesSummaryResult["rows"][number];
 function asSummary(result: ToolResult): SalesSummaryResult | null {
   const v = result.structuredContent as Partial<SalesSummaryResult> | undefined;
   if (!v || !Array.isArray(v.rows) || !v.totals || !v.group_by) return null;
-  return { group_by: v.group_by, rows: v.rows, everything_else: v.everything_else ?? null, totals: v.totals };
+  return {
+    currency: currencyOf(v) as SalesSummaryResult["currency"],
+    group_by: v.group_by,
+    rows: v.rows,
+    everything_else: v.everything_else ?? null,
+    totals: v.totals,
+  };
 }
 
 function errorText(result: ToolResult): string {
@@ -36,7 +42,7 @@ function compact(n: number): string {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
-function MonthColumns({ rows }: { rows: Row[] }) {
+function MonthColumns({ rows, currency }: { rows: Row[]; currency: string }) {
   const width = 640;
   const height = 240;
   const pad = { top: 16, right: 8, bottom: 40, left: 48 };
@@ -61,7 +67,7 @@ function MonthColumns({ rows }: { rows: Row[] }) {
         return (
           <g key={r.group}>
             <rect className="sr-bar" x={x} y={y(r.revenue)} width={barWidth} height={y(0) - y(r.revenue)} rx={2}>
-              <title>{`${monthLabel(r.group)}: ${formatPkr(r.revenue)}`}</title>
+              <title>{`${monthLabel(r.group)}: ${formatMoney(r.revenue, currency)}`}</title>
             </rect>
             {i % every === 0 ? (
               <text className="sr-axis" x={x + barWidth / 2} y={height - pad.bottom + 16} textAnchor="middle">
@@ -75,7 +81,7 @@ function MonthColumns({ rows }: { rows: Row[] }) {
   );
 }
 
-function RankedBars({ rows }: { rows: Row[] }) {
+function RankedBars({ rows, currency }: { rows: Row[]; currency: string }) {
   const width = 640;
   const rowHeight = 28;
   const labelWidth = 200;
@@ -94,7 +100,7 @@ function RankedBars({ rows }: { rows: Row[] }) {
               {label}
             </text>
             <rect className="sr-bar" x={labelWidth} y={top + 4} width={Math.max(2, (barSpace * r.revenue) / max)} height={rowHeight - 10} rx={2}>
-              <title>{`${r.group}: ${formatPkr(r.revenue)} (${r.share_pct}%)`}</title>
+              <title>{`${r.group}: ${formatMoney(r.revenue, currency)} (${r.share_pct}%)`}</title>
             </rect>
             <text className="sr-axis" x={width - 4} y={top + 17} textAnchor="end">
               {`${compact(r.revenue)} · ${r.share_pct}%`}
@@ -117,8 +123,8 @@ export function SalesChart({ toolResult }: { toolResult: ToolResult | null }) {
   const title = byMonth ? "Revenue by month" : s.group_by === "product" ? "Top products by revenue" : "Top customers by revenue";
   const top = byMonth ? null : s.rows[0];
   const summary = byMonth
-    ? `${title}, ${monthLabel(s.rows[0]!.group)} to ${monthLabel(s.rows[s.rows.length - 1]!.group)}. Total ${formatPkr(s.totals.revenue)}.`
-    : `${title}. ${top!.group} leads with ${formatPkr(top!.revenue)}, ${top!.share_pct}% of ${formatPkr(s.totals.revenue)}.`;
+    ? `${title}, ${monthLabel(s.rows[0]!.group)} to ${monthLabel(s.rows[s.rows.length - 1]!.group)}. Total ${formatMoney(s.totals.revenue, s.currency)}.`
+    : `${title}. ${top!.group} leads with ${formatMoney(top!.revenue, s.currency)}, ${top!.share_pct}% of ${formatMoney(s.totals.revenue, s.currency)}.`;
 
   return (
     <figure className="sr-figure">
@@ -126,7 +132,7 @@ export function SalesChart({ toolResult }: { toolResult: ToolResult | null }) {
       <dl className="sr-totals">
         <div>
           <dt>Revenue</dt>
-          <dd>{formatPkr(s.totals.revenue)}</dd>
+          <dd>{formatMoney(s.totals.revenue, s.currency)}</dd>
         </div>
         <div>
           <dt>Orders</dt>
@@ -138,12 +144,12 @@ export function SalesChart({ toolResult }: { toolResult: ToolResult | null }) {
         </div>
       </dl>
       <div role="img" aria-label={summary}>
-        {byMonth ? <MonthColumns rows={s.rows} /> : <RankedBars rows={s.rows} />}
+        {byMonth ? <MonthColumns rows={s.rows} currency={s.currency} /> : <RankedBars rows={s.rows} currency={s.currency} />}
       </div>
       {s.everything_else ? (
         <p className="sr-muted">
           Everything else: {s.everything_else.groups} more {s.group_by}
-          {s.everything_else.groups === 1 ? "" : "s"}, {formatPkr(s.everything_else.revenue)}.
+          {s.everything_else.groups === 1 ? "" : "s"}, {formatMoney(s.everything_else.revenue, s.currency)}.
         </p>
       ) : null}
       {/* The same numbers for screen readers. */}
@@ -162,7 +168,7 @@ export function SalesChart({ toolResult }: { toolResult: ToolResult | null }) {
           {s.rows.map((r) => (
             <tr key={r.group}>
               <th scope="row">{byMonth ? monthLabel(r.group) : r.group}</th>
-              <td>{formatPkr(r.revenue)}</td>
+              <td>{formatMoney(r.revenue, s.currency)}</td>
               <td>{r.share_pct}%</td>
               <td>{r.orders}</td>
               <td>{r.units}</td>

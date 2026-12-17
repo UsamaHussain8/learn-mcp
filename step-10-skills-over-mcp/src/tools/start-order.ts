@@ -6,6 +6,7 @@ import { orderFormChoices } from "../sales/order-form";
 import { MAX_RESULT_CHARS } from "../sales/payload";
 import { StartOrderInput, StartOrderOutput, type StartOrderResult } from "../sales/shapes";
 import { WIDGET_URIS } from "../widgets/resources";
+import { currencyFor } from "../settings/settings";
 import { databaseError } from "./errors";
 import { truncateText } from "./truncate";
 
@@ -21,7 +22,7 @@ function asText(r: StartOrderResult): string {
       `${r.suggested.customer ? `, for "${r.suggested.customer}"` : ""}. The user fills it in and places the order ` +
       "there. If the client can't show the form, don't wait for it: take the order in the chat with create_order " +
       "(a preview first, then confirmed: true after the user says yes). Customers: " +
-      `${r.customers.map((c) => c.name).join(", ")}. Products: ${r.products.map((p) => `${p.name} (PKR ${p.unit_price})`).join(", ")}.`,
+      `${r.customers.map((c) => c.name).join(", ")}. Products: ${r.products.map((p) => `${p.name} (${r.currency} ${p.unit_price})`).join(", ")}.`,
   );
 }
 
@@ -45,8 +46,8 @@ export function registerStartOrder(server: McpServer, tenant: Tenant): void {
     },
     async ({ customer, lines }) => {
       try {
-        const choices = await forTenant(tenant, (db) => orderFormChoices(db, tenant.orgId));
-        const result: StartOrderResult = { ...choices, suggested: { customer: customer ?? null, lines: lines ?? [] } };
+        const [choices, currency] = await Promise.all([forTenant(tenant, (db) => orderFormChoices(db, tenant.orgId)), currencyFor(tenant)]);
+        const result: StartOrderResult = { currency, ...choices, suggested: { customer: customer ?? null, lines: lines ?? [] } };
         const size = JSON.stringify(result).length;
         if (size > MAX_RESULT_CHARS) throw new Error(`start_order result is ${size} characters, over the ${MAX_RESULT_CHARS} budget.`);
         return { content: [{ type: "text", text: asText(result) }], structuredContent: result };

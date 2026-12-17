@@ -29,7 +29,7 @@ async function expectMonthlySalesReview(skill: Skill | undefined): Promise<void>
   expect(skill?.uri).toBe(SKILL_URI);
   expect(skill?.frontmatter.name).toBe("monthly-sales-review");
   expect(String(skill?.frontmatter.description)).toMatch(/monthly or period sales review/);
-  expect(skill?.frontmatter.metadata).toEqual({ version: "3" });
+  expect(skill?.frontmatter.metadata).toEqual({ version: "4" });
   expect(skill?.resources).toEqual([
     {
       uri: SKILL_URI,

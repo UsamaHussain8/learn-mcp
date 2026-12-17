@@ -3,18 +3,19 @@ import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
 import { type CreatedOrder, createOrder, OrderInputError } from "../sales/create-order";
 import { CreateOrderInput, CreateOrderOutput, todayUtc } from "../sales/shapes";
+import { type Currency, currencyFor } from "../settings/settings";
 import { databaseError, toolError } from "./errors";
 
-function asText(o: CreatedOrder, confirmed: boolean): string {
-  const lines = o.lines.map((l) => `- ${l.quantity} x ${l.product} at PKR ${l.unit_price} = PKR ${l.line_total}`).join("\n");
+function asText(o: CreatedOrder, confirmed: boolean, currency: Currency): string {
+  const lines = o.lines.map((l) => `- ${l.quantity} x ${l.product} at ${currency} ${l.unit_price} = ${currency} ${l.line_total}`).join("\n");
   if (!confirmed) {
     return (
-      `PREVIEW, NOT SAVED. Order for ${o.customer} on ${o.order_date}, total PKR ${o.total}:\n${lines}\n` +
+      `PREVIEW, NOT SAVED. Order for ${o.customer} on ${o.order_date}, total ${currency} ${o.total}:\n${lines}\n` +
       "Show this to the user and ask them to confirm. Only after they say yes, call create_order again with the " +
       "same customer, lines and order_date and confirmed: true."
     );
   }
-  return `Created order #${o.order_id} for ${o.customer} on ${o.order_date}, total PKR ${o.total}:\n${lines}`;
+  return `Created order #${o.order_id} for ${o.customer} on ${o.order_date}, total ${currency} ${o.total}:\n${lines}`;
 }
 
 export function registerCreateOrder(server: McpServer, tenant: Tenant): void {
@@ -46,13 +47,16 @@ export function registerCreateOrder(server: McpServer, tenant: Tenant): void {
         // same transaction) and then rolls the transaction back, so what the
         // user confirms is exactly what would be saved. The order number is
         // only known once saved, so a preview leaves it out.
-        const order = await forTenant(
-          tenant,
-          (db) => createOrder(db, tenant.orgId, { customer, lines, orderDate: order_date ?? todayUtc() }),
-          confirmed ? "commit" : "rollback",
-        );
-        const structured = { status: confirmed ? ("created" as const) : ("preview" as const), ...order, order_id: confirmed ? order.order_id : null };
-        return { content: [{ type: "text", text: asText(order, confirmed) }], structuredContent: structured };
+        const [order, currency] = await Promise.all([
+          forTenant(
+            tenant,
+            (db) => createOrder(db, tenant.orgId, { customer, lines, orderDate: order_date ?? todayUtc() }),
+            confirmed ? "commit" : "rollback",
+          ),
+          currencyFor(tenant),
+        ]);
+        const structured = { status: confirmed ? ("created" as const) : ("preview" as const), currency, ...order, order_id: confirmed ? order.order_id : null };
+        return { content: [{ type: "text", text: asText(order, confirmed, currency) }], structuredContent: structured };
       } catch (err) {
         if (err instanceof OrderInputError) return toolError(err.message);
         return databaseError("create_order", err);

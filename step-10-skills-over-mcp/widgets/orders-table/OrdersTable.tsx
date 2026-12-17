@@ -2,7 +2,7 @@ import type { App, McpUiToolResultNotification } from "@modelcontextprotocol/ext
 import { useEffect, useMemo, useState } from "react";
 // Types only: erased at build time, so no server code or Zod lands in the widget.
 import type { ListOrdersArgs, ListOrdersResult, OrderSummaryRow } from "../../src/sales/shapes";
-import { formatDate, formatPkr } from "../shared/format";
+import { currencyOf, formatDate, formatMoney } from "../shared/format";
 
 type ToolResult = McpUiToolResultNotification["params"];
 type SortKey = "date" | "total";
@@ -20,7 +20,12 @@ function filtersFrom(input: Record<string, unknown> | null): Omit<ListOrdersArgs
 function asPage(result: ToolResult): ListOrdersResult | null {
   const value = result.structuredContent as Partial<ListOrdersResult> | undefined;
   if (!value || !Array.isArray(value.orders) || typeof value.matching_orders !== "number") return null;
-  return { orders: value.orders, matching_orders: value.matching_orders, next_cursor: value.next_cursor ?? null };
+  return {
+    currency: currencyOf(value) as ListOrdersResult["currency"],
+    orders: value.orders,
+    matching_orders: value.matching_orders,
+    next_cursor: value.next_cursor ?? null,
+  };
 }
 
 // The text a failed result carries, for the error message.
@@ -152,7 +157,7 @@ export function OrdersTable({ app, toolInput, toolResult }: Props) {
                 <td>{o.city}</td>
                 <td className="sr-num">{o.lines}</td>
                 <td className="sr-num">{o.units}</td>
-                <td className="sr-num">{formatPkr(o.total)}</td>
+                <td className="sr-num">{formatMoney(o.total, page.currency)}</td>
               </tr>
             ))}
           </tbody>

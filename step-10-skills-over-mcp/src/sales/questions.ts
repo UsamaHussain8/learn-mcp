@@ -31,7 +31,7 @@ type Question = {
 };
 
 // Revenue is quantity times the price actually paid (order_items.unit_price),
-// never today's list price. Amounts are PKR, rounded to 2 decimals.
+// never today's list price. Amounts are plain numbers in the company's reporting currency (its settings), rounded to 2 decimals.
 // Exported so list_orders and get_sales_summary (src/sales/orders.ts) count
 // money exactly the way these questions do.
 export const REVENUE = "round(sum(i.quantity * i.unit_price), 2)::float8";

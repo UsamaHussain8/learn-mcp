@@ -4,6 +4,8 @@ import type { Db } from "../db/client";
 import { forTenant } from "../db/for-tenant";
 import { tenantKey } from "../tenant/names";
 import type { Tenant } from "../tenant/tenant";
+import { safeLogFields } from "../tools/errors";
+import { CURRENCIES, type Currency } from "./currencies";
 
 // Each company's own settings (db/migrations/0008_company_settings.sql), read
 // through a Workers KV cache (book lesson 19.11).
@@ -16,7 +18,7 @@ import type { Tenant } from "../tenant/tenant";
 //   KV is eventually consistent: another location may serve the old copy for
 //   up to about 60 seconds after an update. Fine for settings; not for money.
 
-export const CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED", "SAR", "INR", "CNY"] as const;
+export { CURRENCIES, type Currency };
 
 export const Settings = z.object({
   currency: z.enum(CURRENCIES).describe("The currency the company reports in, as an ISO 4217 code."),
@@ -91,4 +93,21 @@ export async function updateCompanySettings(tenant: Tenant, patch: SettingsPatch
   const settings = await forTenant(tenant, (db) => writeSettings(db, tenant.orgId, patch, tenant.userId));
   await env.TENANT_CACHE.delete(settingsKey(tenant));
   return settings;
+}
+
+// The currency to label a sales tool's amounts with, for this request's own
+// company (from the verified token, never from input). If the settings can't
+// be read (KV or Neon briefly unavailable), the tool still answers, labelled
+// with the default currency, and the failure is logged. It is only a label:
+// the amounts themselves come from the sales query, which has already
+// succeeded, and refusing a whole sales answer over its label would be worse.
+// The settings live in the same tenant database as the sales data, so in
+// practice a read that fails here fails the sales query too.
+export async function currencyFor(tenant: Tenant): Promise<Currency> {
+  try {
+    return (await getCompanySettings(tenant)).currency;
+  } catch (err) {
+    console.error(JSON.stringify({ settings: "currency unavailable, using the default", requestId: tenant.requestId, ...safeLogFields(err) }));
+    return DEFAULT_SETTINGS.currency;
+  }
 }

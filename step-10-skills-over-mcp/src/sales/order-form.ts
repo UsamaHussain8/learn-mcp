@@ -9,7 +9,7 @@ import { ORDER_FORM_LIMIT, type StartOrderResult } from "./shapes";
 type CustomerRow = { name: string; email: string; city: string };
 type ProductRow = { name: string; unit_price: string | number };
 
-export async function orderFormChoices(db: Db, orgId: string): Promise<Omit<StartOrderResult, "suggested">> {
+export async function orderFormChoices(db: Db, orgId: string): Promise<Omit<StartOrderResult, "suggested" | "currency">> {
   const customers = await db.query<CustomerRow>(
     `SELECT name, email, city FROM customers WHERE org_id = $1 ORDER BY lower(name), customer_id LIMIT $2`,
     [orgId, ORDER_FORM_LIMIT + 1],

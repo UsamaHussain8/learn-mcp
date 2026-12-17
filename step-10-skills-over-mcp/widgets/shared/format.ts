@@ -1,16 +1,38 @@
 // Formatting helpers shared by every widget. Stockroom's customers are in
-// Pakistan, so money is Pakistani rupees and dates are shown in Pakistan time.
+// Pakistan, so numbers and dates use Pakistani conventions and Pakistan time.
+// The currency is the company's own (its settings), which each sales tool
+// returns in its result's `currency` field; it is a label only, nothing is
+// converted. PKR is only the fallback for a result without the field.
 
-const pkr = new Intl.NumberFormat("en-PK", {
-  style: "currency",
-  currency: "PKR",
-  maximumFractionDigits: 0,
-});
+export const FALLBACK_CURRENCY = "PKR";
 
-/** 125000 -> "Rs 125,000" (whole rupees; the database stores exact amounts). */
-export function formatPkr(amount: number | string): string {
+// A 3-letter code from a tool result, or the fallback if it is missing or odd.
+export function currencyOf(value: unknown): string {
+  const code = (value as { currency?: unknown } | null | undefined)?.currency;
+  return typeof code === "string" && /^[A-Z]{3}$/.test(code) ? code : FALLBACK_CURRENCY;
+}
+
+// One formatter per currency, made on first use.
+const formatters = new Map<string, Intl.NumberFormat>();
+function moneyFormat(currency: string): Intl.NumberFormat {
+  let f = formatters.get(currency);
+  if (!f) {
+    f = new Intl.NumberFormat("en-PK", { style: "currency", currency, maximumFractionDigits: 0 });
+    formatters.set(currency, f);
+  }
+  return f;
+}
+
+/** 125000 in the given currency, in whole units, such as "Rs 125,000" for PKR (the database stores exact amounts). */
+export function formatMoney(amount: number | string, currency: string = FALLBACK_CURRENCY): string {
   const value = typeof amount === "string" ? Number(amount) : amount;
-  return Number.isFinite(value) ? pkr.format(value) : String(amount);
+  if (!Number.isFinite(value)) return String(amount);
+  try {
+    return moneyFormat(currency).format(value);
+  } catch {
+    // An unknown code: show the plain number with the code rather than fail.
+    return `${currency} ${value}`;
+  }
 }
 
 const day = new Intl.DateTimeFormat("en-PK", {

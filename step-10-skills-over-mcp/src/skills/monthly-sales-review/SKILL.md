@@ -2,7 +2,7 @@
 name: monthly-sales-review
 description: "Review one month of the user's company's sales against the month before: revenue, orders, units, the products behind the change and any large orders, with the right charts and tables, then a short narrative and two or three recommendations. Use it for a monthly or period sales review, \"how did we do last month?\", \"review November's sales\", or a month-on-month comparison. Read-only: it never places or changes orders."
 metadata:
-  version: "3"
+  version: "4"
 ---
 
 # Monthly sales review
@@ -16,8 +16,7 @@ filter, and never ask for one.
 
 Call `get_company_settings` (no input). Note:
 
-- **currency**: the code to write before every amount. Convert nothing, and
-  don't copy "PKR" from a tool's text.
+- **currency**: the code to write before every amount. Convert nothing.
 - **sales_threshold**: the order total from which an order counts as large. It
   may be null (not set). Then skip step 4 unless the user asks for big orders.
 - **fiscal_year_start_month**: needed only if the user asks for the fiscal year

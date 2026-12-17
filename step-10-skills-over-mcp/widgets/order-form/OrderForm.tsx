@@ -29,7 +29,7 @@ import type { App, McpUiToolResultNotification } from "@modelcontextprotocol/ext
 import { useEffect, useMemo, useState } from "react";
 // Types only: erased at build time, so no server code or Zod lands in the widget.
 import type { CreateOrderArgs, CreateOrderResult, StartOrderResult } from "../../src/sales/shapes";
-import { formatDate, formatPkr } from "../shared/format";
+import { currencyOf, FALLBACK_CURRENCY, formatDate, formatMoney } from "../shared/format";
 
 type ToolResult = McpUiToolResultNotification["params"];
 type Line = { key: number; product: string; quantity: string };
@@ -42,6 +42,7 @@ function asChoices(result: ToolResult): StartOrderResult | null {
   const v = result.structuredContent as Partial<StartOrderResult> | undefined;
   if (!v || !Array.isArray(v.customers) || !Array.isArray(v.products)) return null;
   return {
+    currency: currencyOf(v) as StartOrderResult["currency"],
     customers: v.customers,
     products: v.products,
     more_customers: Boolean(v.more_customers),
@@ -87,6 +88,8 @@ type Props = { app: App | null; toolResult: ToolResult | null };
 
 export function OrderForm({ app, toolResult }: Props) {
   const choices = useMemo(() => (toolResult && !toolResult.isError ? asChoices(toolResult) : null), [toolResult]);
+  // The company's currency, from start_order's result (a label only).
+  const currency: string = choices?.currency ?? FALLBACK_CURRENCY;
 
   const [search, setSearch] = useState("");
   const [customer, setCustomer] = useState("");
@@ -190,7 +193,7 @@ export function OrderForm({ app, toolResult }: Props) {
             content: [
               {
                 type: "text",
-                text: `The user placed order #${order.order_id} for ${order.customer} on ${order.order_date} in the order form, total PKR ${order.total}. It is saved; don't create it again.`,
+                text: `The user placed order #${order.order_id} for ${order.customer} on ${order.order_date} in the order form, total ${currencyOf(order)} ${order.total}. It is saved; don't create it again.`,
               },
             ],
           })
@@ -225,7 +228,7 @@ export function OrderForm({ app, toolResult }: Props) {
       <div className="sr-card" role="status">
         <p>
           <strong>Order #{created.order_id} created</strong> for {created.customer} on {formatDate(created.order_date)}, total{" "}
-          {formatPkr(created.total)}.
+          {formatMoney(created.total, currency)}.
         </p>
         <button type="button" className="sr-button" onClick={startAgain}>
           Start another order
@@ -316,7 +319,7 @@ export function OrderForm({ app, toolResult }: Props) {
                     }}
                   />
                 </td>
-                <td className="sr-num">{l.product ? formatPkr(priceOf(l.product) ?? 0) : "—"}</td>
+                <td className="sr-num">{l.product ? formatMoney(priceOf(l.product) ?? 0, currency) : "—"}</td>
                 <td>
                   <button
                     type="button"
@@ -385,12 +388,12 @@ export function OrderForm({ app, toolResult }: Props) {
           <ul>
             {preview.order.lines.map((l) => (
               <li key={l.product}>
-                {l.quantity} × {l.product} at {formatPkr(l.unit_price)} = {formatPkr(l.line_total)}
+                {l.quantity} × {l.product} at {formatMoney(l.unit_price, currency)} = {formatMoney(l.line_total, currency)}
               </li>
             ))}
           </ul>
           <p>
-            <strong>Total {formatPkr(preview.order.total)}</strong> ({preview.order.units} units)
+            <strong>Total {formatMoney(preview.order.total, currency)}</strong> ({preview.order.units} units)
           </p>
           <button type="button" className="sr-button sr-primary" onClick={() => void onPlace()} disabled={locked} aria-busy={busy === "place"}>
             {busy === "place" ? "Placing…" : "Place order"}

@@ -4,18 +4,19 @@ import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
 import { type Summary, salesSummary } from "../sales/orders";
 import { SalesSummaryInput, SalesSummaryOutput } from "../sales/shapes";
+import { type Currency, currencyFor } from "../settings/settings";
 import { WIDGET_URIS } from "../widgets/resources";
 import { databaseError } from "./errors";
 
-function asText(s: Summary): string {
+function asText(s: Summary, currency: Currency): string {
   if (s.totals.orders === 0) return "No sales in that period.";
   const lines = s.rows.map(
-    (r) => `- ${r.group}${r.detail ? ` (${r.detail})` : ""}: PKR ${r.revenue} (${r.share_pct}%), ${r.orders} order(s), ${r.units} unit(s)`,
+    (r) => `- ${r.group}${r.detail ? ` (${r.detail})` : ""}: ${currency} ${r.revenue} (${r.share_pct}%), ${r.orders} order(s), ${r.units} unit(s)`,
   );
   if (s.everything_else) {
-    lines.push(`- ${s.everything_else.groups} other ${s.group_by}(s): PKR ${s.everything_else.revenue}, ${s.everything_else.units} unit(s)`);
+    lines.push(`- ${s.everything_else.groups} other ${s.group_by}(s): ${currency} ${s.everything_else.revenue}, ${s.everything_else.units} unit(s)`);
   }
-  return `Sales by ${s.group_by}. Total PKR ${s.totals.revenue} from ${s.totals.orders} order(s), ${s.totals.units} unit(s):\n${lines.join("\n")}`;
+  return `Sales by ${s.group_by}. Total ${currency} ${s.totals.revenue} from ${s.totals.orders} order(s), ${s.totals.units} unit(s):\n${lines.join("\n")}`;
 }
 
 export function registerGetSalesSummary(server: McpServer, tenant: Tenant): void {
@@ -33,7 +34,7 @@ export function registerGetSalesSummary(server: McpServer, tenant: Tenant): void
         "June\", \"who are our biggest customers?\". Pick group_by from the question: a trend over time is month, \"best " +
         "products\" is product, \"biggest customers\" is customer. Don't use it to see individual orders: use list_orders. " +
         "The user sees a chart (columns over time for months, ranked bars for products and customers); clients without " +
-        "one get the same numbers as text. Amounts are in the company's reporting currency: quote the code get_company_settings gives, even where this result's text says PKR.",
+        "one get the same numbers as text. Amounts are in the company's reporting currency, named in the result's currency field; nothing is converted.",
       inputSchema: SalesSummaryInput,
       outputSchema: SalesSummaryOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -41,8 +42,12 @@ export function registerGetSalesSummary(server: McpServer, tenant: Tenant): void
     },
     async ({ group_by, from, to, top }) => {
       try {
-        const summary = await forTenant(tenant, (db) => salesSummary(db, tenant.orgId, group_by, { from, to }, top));
-        return { content: [{ type: "text", text: asText(summary) }], structuredContent: summary };
+        // The label and the numbers are independent reads, so they run side by side.
+        const [summary, currency] = await Promise.all([
+          forTenant(tenant, (db) => salesSummary(db, tenant.orgId, group_by, { from, to }, top)),
+          currencyFor(tenant),
+        ]);
+        return { content: [{ type: "text", text: asText(summary, currency) }], structuredContent: { currency, ...summary } };
       } catch (err) {
         return databaseError("get_sales_summary", err);
       }

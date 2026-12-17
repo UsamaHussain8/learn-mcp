@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
 import { answerQuestion, QUESTION_NAMES, QUESTIONS, type Row } from "../sales/questions";
+import { CurrencyField } from "../settings/currencies";
+import { type Currency, currencyFor } from "../settings/settings";
 import { databaseError } from "./errors";
 
 const Input = z.object({
@@ -33,15 +35,16 @@ const Input = z.object({
 });
 
 const Output = z.object({
+  currency: CurrencyField,
   question: z.enum(QUESTION_NAMES),
   title: z.string(),
   rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()]))).describe("The answer, one object per row. Money is in the company's reporting currency."),
 });
 
-function asText(title: string, rows: Row[]): string {
+function asText(title: string, rows: Row[], currency: Currency): string {
   if (rows.length === 0) return `${title}: no rows.`;
   const lines = rows.map((r) => "- " + Object.entries(r).map(([k, v]) => `${k}: ${v ?? "none"}`).join(", "));
-  return `${title} (${rows.length} row(s)):\n${lines.join("\n")}`;
+  return `${title} (${rows.length} row(s), amounts in ${currency}):\n${lines.join("\n")}`;
 }
 
 export function registerAnswerBusinessQuestion(server: McpServer, tenant: Tenant): void {
@@ -55,18 +58,19 @@ export function registerAnswerBusinessQuestion(server: McpServer, tenant: Tenant
         "products with no sales, and price changes. For revenue by month, product or customer prefer get_sales_summary, " +
         "which the user also sees as a chart. Pick the closest question and set year or limit if the user gives them. It " +
         "can't run other queries: if no question fits, say so instead of guessing. Revenue is the price actually paid. " +
-        "Amounts are in the company's reporting currency: quote the code get_company_settings gives, even where this result's text says PKR. Its answer is text only.",
+        "Amounts are in the company's reporting currency, named in the result's currency field; nothing is converted. Its answer is text only.",
       inputSchema: Input,
       outputSchema: Output,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ question, year, limit, inactive_days }) => {
       try {
-        const rows = await forTenant(tenant, (db) =>
-          answerQuestion(db, tenant.orgId, question, { year, limit, inactiveDays: inactive_days }),
-        );
+        const [rows, currency] = await Promise.all([
+          forTenant(tenant, (db) => answerQuestion(db, tenant.orgId, question, { year, limit, inactiveDays: inactive_days })),
+          currencyFor(tenant),
+        ]);
         const title = QUESTIONS[question].title + (year ? `, ${year}` : "");
-        return { content: [{ type: "text", text: asText(title, rows) }], structuredContent: { question, title, rows } };
+        return { content: [{ type: "text", text: asText(title, rows, currency) }], structuredContent: { currency, question, title, rows } };
       } catch (err) {
         return databaseError("answer_business_question", err);
       }
