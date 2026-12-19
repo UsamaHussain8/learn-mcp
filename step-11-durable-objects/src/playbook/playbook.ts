@@ -23,7 +23,14 @@ export const PLAYBOOK_LIMITS = {
 // paragraph separators, so every item is exactly one line. That keeps company
 // text from starting a new Markdown line, such as a heading or a code fence,
 // when it is rendered into the skill.
-const SINGLE_LINE = /^[^\p{Cc}\u2028\u2029]+$/u;
+// The control characters are written out as ranges (U+0000-001F and
+// U+007F-009F, exactly what \p{Cc} means) rather than as \p{Cc}. Zod copies
+// this regex into the tool's JSON Schema as a "pattern", and ChatGPT checks
+// tool schemas with a Python-based validator whose regex engine can't parse
+// \p{...}: it rejected the whole tool list ("We couldn't confirm the
+// connection"), while Claude, which checks with JavaScript, worked.
+// test/tool-schemas.test.ts keeps \p{...} out of every tool schema.
+const SINGLE_LINE = /^[^\u0000-\u001F\u007F-\u009F\u2028\u2029]+$/u;
 
 const Item = (what: string) =>
   z

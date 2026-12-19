@@ -83,8 +83,15 @@ export default defineConfig(async () => {
       // region: every request opens a new TLS connection (several round trips)
       // before its first query, and a new branch's compute may still be waking
       // up. These limits leave room for that while still catching a hang.
-      testTimeout: 30_000,
-      hookTimeout: 60_000,
+      // Raised from 30 s and 60 s: the longest tests (the cross-tenant suite,
+      // search on both tiers) make dozens of calls in a row and ran just past
+      // 30 s against a distant, busy test branch.
+      testTimeout: 90_000,
+      hookTimeout: 120_000,
+      // At most 4 test files at once. Each file opens its own Postgres
+      // connections to the same small test-branch compute, and with one file
+      // per CPU core they queued behind each other until tests timed out.
+      maxWorkers: 4,
     },
   };
 });
