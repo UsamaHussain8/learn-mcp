@@ -1,0 +1,19 @@
+order_ref,order_date,customer,product,quantity
+IMP-001,2026-11-03,sales@jinnahstationers.example,Gel Pen Box of 12,12
+IMP-001,2026-11-03,sales@jinnahstationers.example,A4 Copy Paper Ream,5
+IMP-002,2026-11-05,Khyber Decor,LED Desk Lamp,4
+IMP-003,2026-11-08,Faisal Home Centre,Oak Office Desk,1
+IMP-003,2026-11-08,Faisal Home Centre,Visitor Chair,4
+IMP-004,2026-11-10,Margalla Hotel Supplies,Teak Conference Table,1
+IMP-005,2026-11-12,Hamid & Sons,Ergonomic Mesh Chair,3
+IMP-006,2026-11-14,orders@ahmedtraders.example,Archive Box 10-pack,6
+IMP-007,2026-11-15,Data Darbar Stores,Ceiling Panel Light,2
+IMP-008,2026-11-18,Lahore Lights Co,LED Tube Light 4-pack,3
+IMP-009,2026-11-19,Crescent Office Mart,Gold-Plated Stapler,2
+IMP-010,2026-13-02,Green Valley Interiors,LED Desk Lamp,2
+IMP-011,2026-11-21,Bismillah Furniture House,Steel Filing Cabinet,-3
+IMP-012,2027-02-01,Jinnah Stationers,Whiteboard 4x3 ft,1
+IMP-013,2026-11-24,Khyber Decor,LED Desk Lamp,2
+IMP-013,2026-11-24,Khyber Decor,Gel Pen Box of 12,two
+,2026-11-25,Ahmed Traders,Gel Pen Box of 12,1
+IMP-014,2026-11-26,Green Valley Interiors,A4 Copy Paper Ream
