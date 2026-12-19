@@ -1,0 +1,2 @@
+# Built widgets (npm run build:widgets): rebuilt on every dev, test and deploy.
+dist-widgets/
