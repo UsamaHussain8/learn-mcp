@@ -4,6 +4,9 @@ dist/
 coverage/
 *.log
 
+Large Files (can be provided if required)
+*.csv
+
 # Cloudflare CLI (cf) build output and generated types, and local runtime state
 .cloudflare/
 .wrangler/
