@@ -1,0 +1,8 @@
+{
+  "test-lexicon-v1": {
+    "found_in_top_three": 9,
+    "answerable": 10,
+    "correct_abstentions": 2,
+    "off_topic": 2
+  }
+}
