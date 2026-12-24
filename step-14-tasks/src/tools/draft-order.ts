@@ -1,0 +1,272 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { forTenant } from "../db/for-tenant";
+import { type CreatedOrder, createOrder, findCustomer, findProducts, OrderInputError } from "../sales/create-order";
+import {
+  AddToDraftInput,
+  ClearDraftOutput,
+  DraftOutput,
+  EmptyInput,
+  SubmitDraftInput,
+  SubmitDraftOutput,
+} from "../sales/draft-shapes";
+import { CreateOrderInput, todayUtc } from "../sales/shapes";
+import { type Currency, currencyFor } from "../settings/settings";
+import type { Draft, DraftChange } from "../state/user-state";
+import { userStateFor } from "../state/user-state-stub";
+import type { Tenant } from "../tenant/tenant";
+import { databaseError, safeLogFields, toolError } from "./errors";
+import { checkWriteLimit } from "../state/rate-limit";
+
+// The draft order tools (step 11): an order built over several messages
+// ("add two desks for Data Darbar", "and three lamps", "make it for
+// yesterday"), kept in the signed-in user's own UserState Durable Object
+// between calls, then saved to Neon in one go by submit_draft.
+//
+// None of them takes a company or user: the object is chosen by
+// userStateFor(tenant), from the verified token. The draft holds names and
+// quantities only. Prices are read from the catalog when the order is saved,
+// by the same createOrder code as create_order, so a draft can never set one.
+
+function stateError(tool: string, err: unknown) {
+  // The Durable Object couldn't be reached (a rare platform error). Nothing
+  // about the draft goes to the logs, only what failed.
+  console.error(JSON.stringify({ tool, step: "user state", ...safeLogFields(err) }));
+  return toolError(`Your draft couldn't be reached just now. Try ${tool} again in a moment.`);
+}
+
+function draftView(d: Draft) {
+  return {
+    customer: d.customer,
+    order_date: d.order_date,
+    lines: d.lines,
+    units: d.lines.reduce((s, l) => s + l.quantity, 0),
+    draft_version: d.version,
+    updated_at: d.updated_at,
+  };
+}
+
+function draftText(d: Draft, heading: string): string {
+  if (!d.customer && d.lines.length === 0) return `${heading} The draft is empty.`;
+  const lines = d.lines.length ? d.lines.map((l) => `- ${l.quantity} x ${l.product}`).join("\n") : "- (no products yet)";
+  return (
+    `${heading} Draft order for ${d.customer ?? "(no customer yet)"}, dated ${d.order_date ?? "the day it's submitted"}:\n${lines}\n` +
+    "Nothing is saved as an order until submit_draft is confirmed."
+  );
+}
+
+function orderText(o: CreatedOrder, confirmed: boolean, currency: Currency, version: number): string {
+  const lines = o.lines.map((l) => `- ${l.quantity} x ${l.product} at ${currency} ${l.unit_price} = ${currency} ${l.line_total}`).join("\n");
+  if (!confirmed) {
+    return (
+      `PREVIEW, NOT SAVED. Draft order for ${o.customer} on ${o.order_date}, total ${currency} ${o.total}:\n${lines}\n` +
+      "Show this to the user and ask them to confirm. Only after they say yes, call submit_draft with confirmed: true " +
+      `and draft_version: ${version}.`
+    );
+  }
+  return `Created order #${o.order_id} for ${o.customer} on ${o.order_date}, total ${currency} ${o.total}:\n${lines}`;
+}
+
+export function registerDraftOrderTools(server: McpServer, tenant: Tenant): void {
+  server.registerTool(
+    "add_to_draft",
+    {
+      title: "Add to the draft order",
+      description:
+        "Build an order step by step, over several messages, before saving it: set the customer, add products and " +
+        "quantities, or set the order date. Each call ADDS to the user's one draft, which is kept between messages " +
+        "and conversations; a product already in the draft gets the new quantity added on. Customers and products " +
+        "must already exist in the user's company. To start over or lower a quantity, call clear_draft and add again. " +
+        "Nothing becomes an order until submit_draft is confirmed. A draft left unchanged for 24 hours is thrown away. " +
+        "For a complete order in one message, use create_order.",
+      inputSchema: AddToDraftInput,
+      outputSchema: DraftOutput,
+      // Not read-only: it changes the draft. Not destructive: it only adds
+      // lines and quantities (or sets the customer and date of an unsaved
+      // draft) and never removes anything. Not idempotent: the same call twice
+      // adds the quantities twice. Closed world: only this user's own draft.
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ customer, lines, order_date }) => {
+      // The write rate limit comes first (src/state/rate-limit.ts), so a
+      // refused call changes nothing.
+      const limited = await checkWriteLimit(tenant, "add_to_draft");
+      if (limited) return limited;
+      // Check the customer and products against the company's own data first,
+      // and keep their real names, so the draft only ever holds things that
+      // exist in this company. This is a read: the transaction is rolled back.
+      const change: DraftChange = { order_date };
+      try {
+        await forTenant(
+          tenant,
+          async (db) => {
+            if (customer) change.customer = { lookup: customer, name: (await findCustomer(db, tenant.orgId, customer)).name };
+            if (lines?.length) {
+              const found = await findProducts(db, tenant.orgId, lines.map((l) => l.product));
+              change.lines = lines.map((l) => ({ product: found.get(l.product.toLowerCase())!.name, quantity: l.quantity }));
+            }
+          },
+          "rollback",
+        );
+      } catch (err) {
+        if (err instanceof OrderInputError) return toolError(`${err.message} The draft was not changed.`);
+        return databaseError("add_to_draft", err);
+      }
+
+      try {
+        const result = await userStateFor(tenant).addToDraft(change);
+        if (!result.ok) return toolError(result.message);
+        return { content: [{ type: "text", text: draftText(result.draft, "Added.") }], structuredContent: draftView(result.draft) };
+      } catch (err) {
+        return stateError("add_to_draft", err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "view_draft",
+    {
+      title: "View the draft order",
+      description:
+        "Show the user's draft order as it is now: customer, date, products and quantities. Use it when the user asks " +
+        "what's in their order so far, or before submit_draft. It shows no prices: submit_draft's preview does. A draft " +
+        "left unchanged for 24 hours is thrown away, so an empty draft may mean an old one expired.",
+      inputSchema: EmptyInput,
+      outputSchema: DraftOutput,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () => {
+      try {
+        const draft = await userStateFor(tenant).viewDraft();
+        return { content: [{ type: "text", text: draftText(draft, "Current draft.") }], structuredContent: draftView(draft) };
+      } catch (err) {
+        return stateError("view_draft", err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "clear_draft",
+    {
+      title: "Clear the draft order",
+      description:
+        "Throw away the user's draft order: customer, date and every line. Only the unsaved draft: orders already " +
+        "saved are never touched. Use it when the user wants to start over or cancel the draft.",
+      inputSchema: EmptyInput,
+      outputSchema: ClearDraftOutput,
+      // Destructive: the draft's contents are gone for good. Idempotent:
+      // clearing an empty draft again changes nothing.
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async () => {
+      // The write rate limit comes first (src/state/rate-limit.ts), so a
+      // refused call changes nothing.
+      const limited = await checkWriteLimit(tenant, "clear_draft");
+      if (limited) return limited;
+      try {
+        const { version } = await userStateFor(tenant).clearDraft();
+        return {
+          content: [{ type: "text", text: "The draft is cleared. Saved orders are unchanged." }],
+          structuredContent: { cleared: true as const, draft_version: version },
+        };
+      } catch (err) {
+        return stateError("clear_draft", err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "submit_draft",
+    {
+      title: "Submit the draft order",
+      description:
+        "Turn the user's draft into a saved order. Always two steps: first call it WITHOUT confirmed, which checks the " +
+        "draft and returns a priced preview, saving nothing. Show the preview to the user and ask them to confirm. Only " +
+        "when they say yes, in a later message, call it again with confirmed: true and the draft_version from the preview. " +
+        "The order is saved with all its lines together, and only then is the draft emptied. If the draft changed after " +
+        "the preview, nothing is saved: preview it again.",
+      inputSchema: SubmitDraftInput,
+      outputSchema: SubmitDraftOutput,
+      // Not read-only: it saves an order (when confirmed). Not destructive: it
+      // adds an order and never changes or removes one; the draft it empties
+      // has just become that order. Not idempotent: but a repeat can't make a
+      // second order, because the draft is empty or its version has changed.
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ confirmed, draft_version }) => {
+      // The write rate limit comes first (src/state/rate-limit.ts), so a
+      // refused call changes nothing.
+      const limited = await checkWriteLimit(tenant, "submit_draft");
+      if (limited) return limited;
+      const state = userStateFor(tenant);
+      let draft: Draft;
+      try {
+        draft = await state.viewDraft();
+      } catch (err) {
+        return stateError("submit_draft", err);
+      }
+
+      if (draft.lines.length === 0) return toolError("The draft has no products yet. Add some with add_to_draft first.");
+      if (!draft.customer_lookup) return toolError("The draft has no customer yet. Set one with add_to_draft first.");
+      if (confirmed && draft_version !== draft.version) {
+        return toolError(
+          "The draft changed after that preview, so nothing was saved. Call submit_draft without confirmed to see the " +
+            "new preview, show it to the user, and confirm again.",
+        );
+      }
+
+      // The same checks as create_order (line count, each product once, the
+      // date's range), so a draft can't save anything create_order wouldn't.
+      const checked = CreateOrderInput.safeParse({
+        customer: draft.customer_lookup,
+        lines: draft.lines,
+        order_date: draft.order_date ?? undefined,
+        confirmed,
+      });
+      if (!checked.success) {
+        return toolError(`The draft can't be submitted: ${checked.error.issues.map((i) => i.message).join(" ")} Fix it with clear_draft and add_to_draft.`);
+      }
+
+      let order: CreatedOrder;
+      let currency: Currency;
+      try {
+        // A preview runs the very same code and rolls it back, as create_order does.
+        [order, currency] = await Promise.all([
+          forTenant(
+            tenant,
+            (db) => createOrder(db, tenant.orgId, { customer: checked.data.customer, lines: checked.data.lines, orderDate: checked.data.order_date ?? todayUtc() }),
+            confirmed ? "commit" : "rollback",
+          ),
+          currencyFor(tenant),
+        ]);
+      } catch (err) {
+        // Nothing was saved, and the draft is kept as it was, so the user can fix it.
+        if (err instanceof OrderInputError) return toolError(`${err.message} Your draft is kept: fix it with clear_draft and add_to_draft.`);
+        return databaseError("submit_draft", err);
+      }
+
+      // The order is committed in Neon. Only now empty the draft, and only if
+      // it is still exactly the draft that was saved.
+      let draftCleared = false;
+      let note = "";
+      if (confirmed) {
+        try {
+          draftCleared = (await state.clearDraft(draft.version)).cleared;
+          if (!draftCleared) note = "\nThe draft changed while the order was being saved, so it was kept: check it with view_draft.";
+        } catch (err) {
+          console.error(JSON.stringify({ tool: "submit_draft", step: "clear draft after save", ...safeLogFields(err) }));
+          note = "\nThe order is saved, but the draft couldn't be emptied. Call clear_draft before adding a new order.";
+        }
+      }
+
+      const structured = {
+        status: confirmed ? ("created" as const) : ("preview" as const),
+        currency,
+        ...order,
+        order_id: confirmed ? order.order_id : null,
+        draft_version: draft.version,
+        draft_cleared: draftCleared,
+      };
+      return { content: [{ type: "text", text: orderText(order, confirmed, currency, draft.version) + note }], structuredContent: structured };
+    },
+  );
+}
