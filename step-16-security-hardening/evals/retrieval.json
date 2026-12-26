@@ -1,0 +1,28 @@
+{
+  "about": "The fixed question set for search by meaning (book lesson 19.16). Company a holds policies/a (Saffron price list), company b holds policies/b (Indigo). Each policy question expects the file and line that must come back in the top three, or \"abstain\" for one the policies don't answer. Lines count from the top of the file, as search_sales_policy cites them. npm run eval:retrieval runs it. Change a question only on purpose: the numbers are compared run to run.",
+  "questions": [
+    { "id": "a1", "company": "a", "question": "What's the biggest discount I can give a first-time customer?", "expected": { "document": "discounts.md", "line": 4 } },
+    { "id": "a2", "company": "a", "question": "Can a customer send back a box they've already opened?", "expected": { "document": "returns.md", "line": 5 } },
+    { "id": "a3", "company": "a", "question": "How long does a customer have to tell us goods arrived broken?", "expected": { "document": "returns.md", "line": 6 } },
+    { "id": "a4", "company": "a", "question": "When can a customer start buying on credit instead of paying before delivery?", "expected": { "document": "credit-terms.md", "line": 5 } },
+    { "id": "a5", "company": "a", "question": "Is there a late fee on invoices that stay unpaid for a long time?", "expected": { "document": "credit-terms.md", "line": 8 } },
+    { "id": "a6", "company": "a", "question": "What is the dress code for warehouse staff?", "expected": "abstain" },
+
+    { "id": "b1", "company": "b", "question": "How much off can I offer a brand-new customer on their first order?", "expected": { "document": "discounts.md", "line": 4 } },
+    { "id": "b2", "company": "b", "question": "Will we take back an opened item that isn't faulty?", "expected": { "document": "returns.md", "line": 5 } },
+    { "id": "b3", "company": "b", "question": "Does a customer get cash back when they return unopened goods?", "expected": { "document": "returns.md", "line": 4 } },
+    { "id": "b4", "company": "b", "question": "Can I promise a customer a discount over WhatsApp?", "expected": { "document": "discounts.md", "line": 8 } },
+    { "id": "b5", "company": "b", "question": "What happens to a customer's credit if their cheque bounces?", "expected": { "document": "credit-terms.md", "line": 8 } },
+    { "id": "b6", "company": "b", "question": "What time does the Lahore warehouse open on Sundays?", "expected": "abstain" }
+  ],
+  "products_about": "Product searches, as find_products would receive them, for company a. Three ask by product code, three describe what the customer needs, and one asks for something the catalog doesn't sell. They compare search by meaning, search by words and both merged (hybrid). Hybrid search goes into find_products only if it finds more of the code questions and loses nothing on the others.",
+  "products": [
+    { "id": "p1", "kind": "code", "query": "LT-210", "expected": "LED Desk Lamp" },
+    { "id": "p2", "kind": "code", "query": "price of SG-620", "expected": "Archive Box 10-pack" },
+    { "id": "p3", "kind": "code", "query": "is FN-720 in stock", "expected": "Visitor Chair" },
+    { "id": "p4", "kind": "meaning", "query": "a chair for long working days", "expected": "Ergonomic Mesh Chair" },
+    { "id": "p5", "kind": "meaning", "query": "something to keep paper records safe and locked", "expected": "Steel Filing Cabinet" },
+    { "id": "p6", "kind": "meaning", "query": "lighting for a whole meeting room", "expected": "Ceiling Panel Light" },
+    { "id": "p7", "kind": "meaning", "query": "a forklift for loading trucks", "expected": "abstain" }
+  ]
+}

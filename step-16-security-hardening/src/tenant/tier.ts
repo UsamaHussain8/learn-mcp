@@ -1,0 +1,11 @@
+import { env } from "cloudflare:workers";
+import { readRoute, type Route } from "../db/router";
+import { withTenant } from "../db/tenant";
+
+// Looks up which tier a company is on, and so which database holds its data,
+// from the tenants table in the shared database (db/migrations/0007). It runs
+// once per request, from resolveTenant, in a transaction acting for that
+// company, so row-level security shows it only that company's row.
+export function routeFromSharedDatabase(orgId: string): Promise<Route> {
+  return withTenant(env.HYPERDRIVE.connectionString, { orgId }, (db) => readRoute(db, orgId));
+}

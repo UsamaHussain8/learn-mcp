@@ -1,0 +1,28 @@
+-- An HNSW index for search by meaning over policy passages (book lesson
+-- 19.13; Neon's pgvector docs, "HNSW").
+--
+-- What it changes, measured locally on 52,000 passages: a company's search
+-- filters on org_id first, and the primary key
+-- (org_id, document_id, line) already finds that company's rows, so Postgres
+-- compares the question with every passage of ONE company exactly. That
+-- stays around a millisecond for a company with a few dozen rules, whatever
+-- the other companies hold, and the planner keeps choosing it. The index only
+-- pays off when one company has many thousands of passages: 30,000 took
+-- about 260 ms exactly and 11 ms through this index.
+--
+-- The index is approximate: it walks a graph of nearby vectors and checks the
+-- company filter afterwards. src/retrieval/search.ts turns on pgvector's
+-- iterative scan for every search, so when the planner does use the index it
+-- keeps going until it has the company's own nearest passages, instead of
+-- returning fewer (or none) and abstaining wrongly.
+--
+-- vector_cosine_ops: the index must use the same distance as the queries,
+-- which order by <=> (cosine distance). An index built for another operator
+-- would never be used.
+--
+-- Built inside the migration's transaction, which is fine at this size. On a
+-- table with many thousands of rows, build it with CREATE INDEX CONCURRENTLY
+-- outside a transaction, with maintenance_work_mem raised, so writes aren't
+-- blocked while it builds.
+CREATE INDEX policy_passages_embedding_hnsw
+  ON policy_passages USING hnsw (embedding vector_cosine_ops);

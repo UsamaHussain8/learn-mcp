@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    // TypeScript only type-checks; the Cloudflare Vite plugin (via cf) does the bundling.
+    "noEmit": true,
+    "strict": true,
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // scripts/ run directly in Node, which needs the .ts extension on imports.
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    // Node.js types and the cloudflare:test module used by the tests. The
+    // Workers runtime types come from `cf workers types`, in .cloudflare/types (included below).
+    "types": ["node", "@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "vitest.config.ts", "vite.config.ts", "cloudflare.config.ts", ".cloudflare/types"]
+}
