@@ -38,6 +38,12 @@
 	"vars": {
 		"BETTER_AUTH_URL": "https://learn-mcp-step-08.usamahussain.workers.dev"
 	},
+	// The NAMES of the secrets this Worker needs, never their values. Without this,
+	// `wrangler types` takes the names from .dev.vars, which isn't on GitHub, so
+	// the type check in CI didn't know BETTER_AUTH_SECRET.
+	"secrets": {
+		"required": ["BETTER_AUTH_SECRET"]
+	},
 	// Workers KV, for small read-mostly copies of per-company data that may be
 	// up to a minute stale: for now, each company's settings
 	// (src/settings/settings.ts). Every key starts with the company
