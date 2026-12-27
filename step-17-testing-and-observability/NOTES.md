@@ -38,6 +38,28 @@ Where to look when something breaks is in [OBSERVABILITY.md](OBSERVABILITY.md).
 | Logs drop everything after the `?` in an address | The sign-in pages carry sign-in values there, and Cloudflare didn't hide all of them |
 | Every request is logged and traced | There is little traffic, so any one call can be found |
 
+### Architecture rules (27 December 2026)
+
+The five rules and the reason for each are in [ARCHITECTURE.md](ARCHITECTURE.md). `bash scripts/check-architecture.sh` checks them.
+
+To make the code keep the rules, these things changed first:
+
+| Change | Why |
+| --- | --- |
+| The search setting moved from `search.ts` to `tenant.ts`, and the seed code uses `tenant.ts` | Only one file may call `set_config` |
+| `tier.ts` asks `router.ts` for the database address | One file reads the addresses |
+| The search tools and the rate limits no longer receive the whole `env` | It also holds every secret |
+| `errors.ts` and `untrusted.ts` moved from `src/tools/` to `src/answers/` | Only `server.ts` may import from `src/tools/` |
+
+**The deliberate failure.** I had `import { Client } from "pg";` added to `src/tools/list-orders.ts`, ran the check, and had it taken out again. It was never committed. The check printed:
+
+```text
+FAIL 4a. Only src/db/client.ts imports the database driver
+     src/tools/list-orders.ts:1: import { Client } from "pg";
+
+1 break(s) of ARCHITECTURE.md. Fix the code, or ask the owner to change the rule. Never do both in one commit.
+```
+
 ## Practice
 
 Practice:
