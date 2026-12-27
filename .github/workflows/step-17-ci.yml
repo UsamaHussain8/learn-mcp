@@ -1,0 +1,77 @@
+# Step 17's tests and architecture check, on every push to any branch.
+#
+# It needs no secrets: the tests make their databases on a Postgres that starts
+# with the job and is thrown away after it, not on Neon. So a run costs no Neon
+# storage, and it can never reach the live data or a Cloudflare account.
+name: Step 17 CI
+
+on:
+  push:
+  # A "Run workflow" button in GitHub's Actions tab.
+  workflow_dispatch:
+
+# Read the code, nothing more.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-17-testing-and-observability
+
+jobs:
+  # On its own, so a crossed boundary shows within seconds, whatever the tests do.
+  architecture:
+    name: Architecture check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-architecture.sh
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        # The same Postgres (18) and pgvector versions as the step-17 Neon branch.
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          # Not a secret: this server lives only as long as the job, and
+          # nothing outside the job can reach it.
+          POSTGRES_PASSWORD: throwaway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # test/database.ts makes this run's databases through this address.
+      TEST_DATABASE_ADMIN_URL: postgresql://ci_owner:throwaway@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      # An owner with Neon's rights, not a superuser: a superuser would hide a
+      # missing right. Adding pgvector does need the superuser, and every new
+      # database is a copy of template1, so it goes there.
+      - name: Prepare Postgres
+        env:
+          PGPASSWORD: throwaway
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE ci_owner LOGIN CREATEDB CREATEROLE BYPASSRLS PASSWORD 'throwaway'"
+          psql -h localhost -U postgres -d template1 -v ON_ERROR_STOP=1 -c "CREATE EXTENSION vector"
+      - run: npm run typecheck
+      # Includes the cross-tenant suite.
+      - run: npm test
