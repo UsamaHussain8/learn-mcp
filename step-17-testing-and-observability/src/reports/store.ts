@@ -83,13 +83,15 @@ export type RunRecord = {
 // run of a colleague's, or of another company's, looks exactly like one that
 // doesn't exist.
 export async function readRun(db: Db, orgId: string, userId: string, reportId: string | null): Promise<RunRecord | null> {
+  // report_runs.created_at, with the table's name: a bare created_at would be the text
+  // above, cut to seconds, and two rows from one second would tie.
   const { rows } = await db.query<RunRecord>(
     `SELECT report_id::text, year, to_year, size, current_step, outcome, outcome_reason,
             to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at,
             to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS updated_at
      FROM report_runs
      WHERE org_id = $1 AND requested_by = $2 AND ($3::uuid IS NULL OR report_id = $3::uuid)
-     ORDER BY created_at DESC
+     ORDER BY report_runs.created_at DESC
      LIMIT 1`,
     [orgId, userId, reportId],
   );

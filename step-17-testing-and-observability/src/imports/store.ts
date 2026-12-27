@@ -61,13 +61,15 @@ export type FailedLine = { row: number; reason: string };
 // that is someone else's, or another company's, looks exactly like one that
 // doesn't exist.
 export async function readImport(db: Db, orgId: string, userId: string, importId: string | null): Promise<ImportStatus | null> {
+  // imports.created_at, with the table's name: a bare created_at would be the text
+  // above, cut to seconds, and two rows from one second would tie.
   const { rows } = await db.query<ImportStatus>(
     `SELECT import_id::text, status, rows_total, rows_done, rows_failed, reason,
             to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at,
             to_char(finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS finished_at
      FROM imports
      WHERE org_id = $1 AND started_by = $2 AND ($3::uuid IS NULL OR import_id = $3::uuid)
-     ORDER BY created_at DESC
+     ORDER BY imports.created_at DESC
      LIMIT 1`,
     [orgId, userId, importId],
   );
