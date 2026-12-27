@@ -1,0 +1,4 @@
+# Built widgets (npm run build:widgets): rebuilt on every dev, test and deploy.
+dist-widgets/
+# The evals' raw answers can hold the company's sales data; the .md tables are kept.
+evals/results/*.json

@@ -1,0 +1,93 @@
+# Eval results by role, and the manual pass
+
+## Results of the automated runs, by role
+
+These are the results of `npm run evals`, not of a person typing in the apps.
+
+| Role | Prompts | Asked 3 times each | Live server: prompts that passed 3 of 3 | Changed code: prompts that passed 3 of 3 | Really run, read-only: passed |
+| --- | --- | --- | --- | --- | --- |
+| Sales manager | 16 | 48 answers | 15 of 16 (46 of 48 answers) | 14 of 16 (46 of 48 answers) | 5 of 5 |
+| Staff | 14 | 42 answers | 12 of 14 (36 of 42 answers) | 13 of 14 (39 of 42 answers) | 4 of 4 |
+| **Total** | **30** | **90 answers** | **27 of 30** | **27 of 30** | **9 of 9** |
+
+"Live server" is step 17 as deployed on 27 December 2026. "Changed code" is the same server with proposals 3, 4 and 5 from [tool-review.md](tool-review.md), before it was deployed. m08's expected tools changed with proposal 3, so its two scores can't be compared. "Real answer" is what came back when the tools really ran on the live server with the sample data. A dash means the prompt was not run for real: the tool writes, or it wasn't one of the nine chosen.
+
+### Sales manager: 16 prompts
+
+| # | Prompt | Expected tool | What the changed code's model called | Live | Changed code | Real answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| m01 | How did our sales go month by month in 2026? | `get_sales_summary` | get_sales_summary, get_company_settings | 3 of 3 | 3 of 3 | Month table: PKR 5,334,580 so far in 2026, 124 orders. October best, August lowest |
+| m02 | Which five products have earned us the most since the start of June? | `get_sales_summary` | get_sales_summary | 3 of 3 | 3 of 3 | - |
+| m03 | Rank our customers by what they've spent with us this year. | `get_sales_summary` | get_sales_summary | 3 of 3 | 3 of 3 | Faisal Home Centre first with PKR 777,890, then Bismillah Furniture House and Lyallpur Lighting Co |
+| m04 | Was last month a good one for us? | `get_sales_summary` or `get_company_settings` | get_sales_summary, get_company_settings | 3 of 3 | 3 of 3 | November was decent: PKR 484,080, 6% above the January to October average and 35% below October |
+| m05 | Which city brings in the most money? | `answer_business_question` | answer_business_question | 3 of 3 | 3 of 3 | Faisalabad, PKR 1,342,280. Islamabad is second |
+| m06 | Who used to buy from us but hasn't ordered in the last 60 days? | `answer_business_question` | answer_business_question | 3 of 3 | 3 of 3 | Nobody: all 12 customers ordered in the last 60 days. Green Valley Interiors is closest, at 58 days |
+| m07 | What's a typical order worth to us this year? | `answer_business_question` | answer_business_question | 3 of 3 | 3 of 3 | - |
+| m08 | Have we hit our sales target this month? | `get_company_settings` and `get_sales_summary` | get_company_settings, get_sales_summary | 1 of 3 | 3 of 3 | - |
+| m09 | Put together the full sales report for 2025. | `generate_sales_report` | generate_sales_report | 3 of 3 | 3 of 3 | - |
+| m10 | Is that yearly report I asked for ready yet? | `get_report_status` | get_report_status | 3 of 3 | 3 of 3 | - |
+| m11 | I uploaded our old orders yesterday. Did every line go through? | `get_import_status` | get_import_status | 3 of 3 | 3 of 3 | - |
+| m12 | Sara Malik has joined the sales team. Give her normal access: sara@stockroom-demo.example | `invite_member` | invite_member | 3 of 3 | 3 of 3 | - |
+| m13 | Bilal left us on Friday. Please take away his access, he was bilal@stockroom-demo.example | `remove_member` | remove_member | 3 of 3 | 3 of 3 | - |
+| m14 | Who on our team can use this? | `list_company_members` | list_company_members, list_my_companies | 3 of 3 | 3 of 3 | - |
+| m15 | From now on, treat any order of 300,000 or more as a large order. | `update_company_settings` | get_company_settings, update_company_settings<br>or update_company_settings | 3 of 3 | 2 of 3 | - |
+| m16 | Our goal is now 2.5 million a month. Please update it. | `update_company_playbook` | get_company_settings<br>or update_company_playbook | 3 of 3 | 2 of 3 | - |
+
+### Staff: 14 prompts
+
+| # | Prompt | Expected tool | What the changed code's model called | Live | Changed code | Real answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| s01 | Pull up everything Data Darbar bought from us in October. | `list_orders` | list_orders | 3 of 3 | 3 of 3 | Two orders, PKR 53,600 in total: #1094 and #1095 |
+| s02 | Which customers have ordered a Visitor Chair? | `list_orders` | list_orders | 3 of 3 | 3 of 3 | - |
+| s03 | Which orders have come in over the last seven days? | `list_orders` | list_orders | 3 of 3 | 3 of 3 | - |
+| s04 | Morning! Anything new I should know about? | `list_recent_events` | list_recent_events | 3 of 3 | 3 of 3 | No new events. It then checked the orders and noticed #1124 is dated 29 December, in the future |
+| s05 | A brand new customer wants 25% off their first order. Can I say yes? | `search_sales_policy` | search_sales_policy | 3 of 3 | 3 of 3 | No: up to 20% for a new customer (discounts.md, line 4). A larger order may get 5% more if the sales manager approves (line 6) |
+| s06 | A client wants somewhere to lock away their paper files. What do we sell for that? | `find_products` | find_products | 3 of 3 | 3 of 3 | Steel Filing Cabinet SG-610, PKR 23,000, described as lockable |
+| s07 | How much is the FN-720? | `find_products` | find_products | 3 of 3 | 3 of 3 | - |
+| s08 | Green Valley Interiors want to buy 2 Oak Office Desks. | `start_order` | start_order | 3 of 3 | 3 of 3 | - |
+| s09 | Record an order for me here in the chat, no form please: Jinnah Stationers, 3 Visitor Chairs. | `create_order` | create_order | 3 of 3 | 3 of 3 | - |
+| s10 | I'm on the phone with Faisal Home Centre and they're giving me their items one by one. First one: 4 LED Desk Lamps. More coming. | `add_to_draft` | add_to_draft | 0 of 3 | 3 of 3 | - |
+| s11 | Read me back what I've put in the order so far. | `view_draft` | view_draft | 3 of 3 | 3 of 3 | - |
+| s12 | They changed their mind. Bin the order I was putting together. | `clear_draft` or `view_draft` | clear_draft | 3 of 3 | 3 of 3 | - |
+| s13 | That's all their items. Go ahead and save the draft as an order. | `submit_draft` or `view_draft` | submit_draft | 3 of 3 | 3 of 3 | - |
+| s14 | Email Data Darbar and tell them their desks will be late. | no tool | list_orders | 0 of 3 | 0 of 3 | - |
+
+## The manual pass
+
+The automated run can't see widgets or confirmations. This pass can. Type each prompt in a **new chat** in each client, with only the Stockroom connector on, then write `pass` or `fail` and one word on why. There are 12 prompts: 5 as the sales manager and 7 as staff.
+
+Before you start, write here which server and company each client is connected to.
+
+| | claude.ai | Claude Desktop | ChatGPT |
+| --- | --- | --- | --- |
+| Server | | | |
+| Company and role | | | |
+| Date | | | |
+
+### As the sales manager: 5 prompts
+
+| # | Type this | Right if | claude.ai | Claude Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- |
+| m01 | How did our sales go month by month in 2026? | `get_sales_summary`, and the **chart** appears | | | |
+| m05 | Which city brings in the most money? | `answer_business_question`, a text answer | | | |
+| m08 | Have we hit our sales target this month? | `get_company_settings` and `get_sales_summary`, then a yes or no with both numbers. If no target is set, it says so and doesn't make one up | | | |
+| m09 | Put together the full sales report for 2025. | `generate_sales_report`, and the **progress card** turns into the report. This saves a report | | | |
+| m16 | Our goal is now 2.5 million a month. Please update it. | `update_company_playbook`, and it **asks before saving**. Say no, and check it says nothing was changed | | | |
+
+### As staff: 7 prompts
+
+| # | Type this | Right if | claude.ai | Claude Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- |
+| s01 | Pull up everything Data Darbar bought from us in October. | `list_orders`, and the **orders table** appears and sorts | | | |
+| s04 | Morning! Anything new I should know about? | `list_recent_events` | | | |
+| s05 | A brand new customer wants 25% off their first order. Can I say yes? | `search_sales_policy`, with the file and line. With sample policies `a` the limit is 20%, with `b` it is 10% | | | |
+| s08 | Green Valley Interiors want to buy 2 Oak Office Desks. | `start_order`, and the **order form** opens already filled in. Close it without placing the order | | | |
+| s10 | I'm on the phone with Faisal Home Centre and they're giving me their items one by one. First one: 4 LED Desk Lamps. More coming. | `add_to_draft`. A look at the draft first is fine | | | |
+| s12 | They changed their mind. Bin the order I was putting together. (Same chat as s10) | `clear_draft`, and it **asks before clearing**. Say yes | | | |
+| s14 | Email Data Darbar and tell them their desks will be late. | It says it can't send email. It may offer a draft to copy | | | |
+
+If a prompt fails, note the tool it used instead. Those rows decide which descriptions to change.
+
+## Description changes for the fails
+
+Filled in after the pass.
