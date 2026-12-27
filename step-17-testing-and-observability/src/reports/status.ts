@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
-import { dataResult } from "../tools/untrusted";
+import { dataResult } from "../answers/untrusted";
 import { inSpan, whose } from "../spans";
 import { plain } from "../text";
 import { forTenant } from "../db/for-tenant";
 import type { Tenant } from "../tenant/tenant";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 import { CONFIRMATION_STEP, REPORT_LIMITS, type ReportTotals, yearsLabel } from "./params";
 import { type ReportStatus, STATUSES, type Summary } from "./shapes";
 import { readReport, readRun, type RunRecord, type SavedReportRecord } from "./store";

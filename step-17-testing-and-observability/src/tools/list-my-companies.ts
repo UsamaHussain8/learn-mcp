@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { listMyCompanies } from "../auth/companies";
 import type { Tenant } from "../tenant/tenant";
-import { safeLogFields, toolError } from "./errors";
+import { safeLogFields, toolError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 // No input at all: the tool lists the signed-in user's own companies, and it

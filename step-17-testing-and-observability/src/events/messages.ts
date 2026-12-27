@@ -3,7 +3,7 @@ import { z } from "zod";
 import { SERVICES } from "../tenant/services";
 import { inSpan } from "../spans";
 import { TenantEnvelopeSchema, type TenantEnvelope } from "../tenant/names";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 
 // What travels on the learn-mcp-step-17-events queue. IDs only: never what an
 // event says (that stays in the outbox, under row-level security) and never a

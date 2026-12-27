@@ -1,9 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { withNotice } from "./untrusted";
+import { withNotice } from "../answers/untrusted";
 import { describeRun, loadReport, reportResult, ReportStatusOutput } from "../reports/status";
 import type { Tenant } from "../tenant/tenant";
-import { databaseError, toolError } from "./errors";
+import { databaseError, toolError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 // get_report_status (step 13): how far one of the user's sales report runs

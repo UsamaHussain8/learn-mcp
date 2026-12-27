@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { forTenant } from "../db/for-tenant";
 import { commonFailureReasons, type FailedLine, readFailedLines, readImport, type ReasonCount } from "../imports/store";
 import type { Tenant } from "../tenant/tenant";
-import { databaseError, toolError } from "./errors";
+import { databaseError, toolError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 // get_import_status (step 12): how far one of the user's bulk imports has got.

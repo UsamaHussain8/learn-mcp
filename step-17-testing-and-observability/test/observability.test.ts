@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCOPE } from "../src/auth/scopes";
 import { forTenant } from "../src/db/for-tenant";
 import { errorWord, inSpan } from "../src/spans";
-import { databaseError, ERROR_KEY, RESULT_KEY, toolError } from "../src/tools/errors";
+import { databaseError, ERROR_KEY, RESULT_KEY, toolError } from "../src/answers/errors";
 import { handleImportBatch } from "../src/imports/consumer";
 import { company, fakeMessage } from "./events/helpers";
 import { callTool, modernRpc } from "./mcp";

@@ -118,13 +118,27 @@ const IDENTITY_ARGS = (bOrg: string, bUser: string) => ({
   userId: bUser,
 });
 
+/** Every field name in a JSON Schema, however deep: inside objects, lists, choices and shared definitions. */
+function fieldNames(schema: unknown): string[] {
+  if (Array.isArray(schema)) return schema.flatMap(fieldNames);
+  if (typeof schema !== "object" || schema === null) return [];
+  return Object.entries(schema).flatMap(([key, value]) =>
+    key === "properties" ? [...Object.keys(value as object), ...Object.values(value as object).flatMap(fieldNames)] : fieldNames(value),
+  );
+}
+
 describe("no tool takes a company or user as input", () => {
+  it("would notice a company or user field deep inside a schema", () => {
+    const deep = { properties: { lines: { type: "array", items: { anyOf: [{ type: "null" }, { properties: { userId: { type: "string" } } }] } } } };
+    expect(fieldNames(deep)).toEqual(["lines", "userId"]);
+  });
+
   it("declares no company, organization, tenant or user field in any tool's input schema", async () => {
-    const reply = await rpc<{ tools: { name: string; inputSchema: { properties?: Record<string, unknown> } }[] }>("tools/list", {}, 1, co.a.accessToken);
+    const reply = await rpc<{ tools: { name: string; inputSchema: unknown }[] }>("tools/list", {}, 1, co.a.accessToken);
     const tools = reply.result!.tools;
     expect(tools.length).toBeGreaterThan(0);
     for (const tool of tools) {
-      const fields = Object.keys(tool.inputSchema.properties ?? {});
+      const fields = fieldNames(tool.inputSchema);
       expect(fields.filter((f) => /org|company|tenant|user/i.test(f)), tool.name).toEqual([]);
     }
   });

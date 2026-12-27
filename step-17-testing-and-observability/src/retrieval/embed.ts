@@ -211,6 +211,6 @@ export const testEmbedder: Embedder = {
 
 // The Worker's embedder: the AI binding, unless EMBEDDINGS is "test" (set by
 // vitest.config.ts, so tests and CI need no network and no Cloudflare login).
-export function embedderFor(env: { AI: AiRunner; EMBEDDINGS?: string }): Embedder {
-  return env.EMBEDDINGS === "test" ? testEmbedder : workersAiEmbedder(env.AI);
+export function embedderFor(settings: { AI: AiRunner; EMBEDDINGS?: string }): Embedder {
+  return settings.EMBEDDINGS === "test" ? testEmbedder : workersAiEmbedder(settings.AI);
 }

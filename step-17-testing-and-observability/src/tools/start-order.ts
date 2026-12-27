@@ -1,6 +1,6 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
@@ -9,7 +9,7 @@ import { MAX_RESULT_CHARS } from "../sales/payload";
 import { StartOrderInput, StartOrderOutput, type StartOrderResult } from "../sales/shapes";
 import { WIDGET_URIS } from "../widgets/resources";
 import { currencyFor } from "../settings/settings";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { truncateText } from "./truncate";
 import { needsWrite } from "./scopes";
 

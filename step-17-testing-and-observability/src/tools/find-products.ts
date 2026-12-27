@@ -1,17 +1,16 @@
-import { env } from "cloudflare:workers";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { oneLine } from "../inputs";
 import { forTenant } from "../db/for-tenant";
-import { embedderFor } from "../retrieval/embed";
+import { workerEmbedder } from "../retrieval/worker-embedder";
 import { searchProductsHybrid } from "../retrieval/search";
 import { checkSearchLimit } from "../state/rate-limit";
 import type { Tenant } from "../tenant/tenant";
 import { CurrencyField } from "../settings/currencies";
 import { type Currency, currencyFor } from "../settings/settings";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { embeddingError, modelMismatch } from "./search-errors";
 import { needsRead } from "./scopes";
 
@@ -82,7 +81,7 @@ export function registerFindProducts(server: McpServer, tenant: Tenant): void {
       // First: each search is a paid call to Workers AI.
       const limited = await checkSearchLimit(tenant, "find_products");
       if (limited) return limited;
-      const embedder = embedderFor(env);
+      const embedder = workerEmbedder();
       let vector: number[];
       try {
         [vector] = (await embedder.embed([query])) as [number[]];

@@ -1,6 +1,6 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
@@ -9,7 +9,7 @@ import { fitOrdersPage } from "../sales/payload";
 import { ListOrdersInput, ListOrdersOutput } from "../sales/shapes";
 import { type Currency, currencyFor } from "../settings/settings";
 import { WIDGET_URIS } from "../widgets/resources";
-import { databaseError, toolError } from "./errors";
+import { databaseError, toolError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 function asText(orders: OrderRow[], matching: number, next: string | null, currency: Currency): string {

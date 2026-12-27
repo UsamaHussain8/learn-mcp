@@ -2,14 +2,14 @@ import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { declaresTasksExtension, type TasksExtension } from "@modelcontextprotocol/server/ext/tasks";
-import { withNotice } from "./untrusted";
+import { withNotice } from "../answers/untrusted";
 import { canShowForm } from "../confirm/confirm";
 import { startReport } from "../reports/start";
 import { describeRun, loadReport, reportResult, ReportStatusOutput } from "../reports/status";
 import { checkWriteLimit } from "../state/rate-limit";
 import type { Tenant } from "../tenant/tenant";
 import { WIDGET_URIS } from "../widgets/resources";
-import { databaseError, toolError } from "./errors";
+import { databaseError, toolError } from "../answers/errors";
 import { StartSalesReportInput } from "./start-sales-report";
 import { needsWrite } from "./scopes";
 

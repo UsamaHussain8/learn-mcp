@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import type { Tenant } from "../tenant/tenant";
 import { listCompanyMembers } from "../auth/companies";
-import { safeLogFields, toolError } from "./errors";
+import { safeLogFields, toolError } from "../answers/errors";
 import { needsAdmin } from "./scopes";
 
 const ListCompanyMembersInput = z.strictObject({

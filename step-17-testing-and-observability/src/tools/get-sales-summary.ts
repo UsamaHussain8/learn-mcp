@@ -1,6 +1,6 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
@@ -8,7 +8,7 @@ import { type Summary, salesSummary } from "../sales/orders";
 import { SalesSummaryInput, SalesSummaryOutput } from "../sales/shapes";
 import { type Currency, currencyFor } from "../settings/settings";
 import { WIDGET_URIS } from "../widgets/resources";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 function asText(s: Summary, currency: Currency): string {

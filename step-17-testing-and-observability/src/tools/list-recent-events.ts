@@ -1,12 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { forTenant } from "../db/for-tenant";
 import { EVENTS, OrderCreatedPayload, SalesThresholdReachedPayload } from "../events/definitions";
 import { EVENT_RETENTION_DAYS, readEventsAfter, readRecentEvents, type SavedEvent } from "../events/outbox";
 import type { Tenant } from "../tenant/tenant";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 // list_recent_events (step 15): the fallback for clients that don't support

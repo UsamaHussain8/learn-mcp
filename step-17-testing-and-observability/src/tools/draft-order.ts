@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { waitUntil } from "cloudflare:workers";
-import { dataResult, noted, withNotice } from "./untrusted";
+import { dataResult, noted, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { confirmAction } from "../confirm/confirm";
 import { HOW_TO_CONFIRM } from "../confirm/shapes";
@@ -24,7 +24,7 @@ import { userStateFor } from "../state/user-state-stub";
 import { tenantEnvelope } from "../tenant/names";
 import type { Tenant } from "../tenant/tenant";
 import { createdText, orderSummary, PRICE_CHANGED } from "./create-order";
-import { databaseError, safeLogFields, toolError } from "./errors";
+import { databaseError, safeLogFields, toolError } from "../answers/errors";
 import { checkWriteLimit } from "../state/rate-limit";
 import { needsRead, needsWrite } from "./scopes";
 

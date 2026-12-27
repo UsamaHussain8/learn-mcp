@@ -81,7 +81,7 @@ None today. Step 5 removed the notes resource and prompt. Any later resource or 
 
 | Where | Today | Step 07 plan |
 | --- | --- | --- |
-| `src/tools/errors.ts` | Logs `{ tool, code, constraint, table }` for data and constraint errors, and never row values ([19.10](https://agentfactory.panaversity.org/building-ai-workers/business-data-and-retrieval/where-the-guarantee-stops/)) | One `logToolCall(tenant, tool, outcome)` helper. Every line names the company, user and app, and never the token, inputs or results ([18.12](https://agentfactory.panaversity.org/building-ai-workers/securing-connectors/what-else-carries-the-company/)) |
+| `src/answers/errors.ts` | Logs `{ tool, code, constraint, table }` for data and constraint errors, and never row values ([19.10](https://agentfactory.panaversity.org/building-ai-workers/business-data-and-retrieval/where-the-guarantee-stops/)) | One `logToolCall(tenant, tool, outcome)` helper. Every line names the company, user and app, and never the token, inputs or results ([18.12](https://agentfactory.panaversity.org/building-ai-workers/securing-connectors/what-else-carries-the-company/)) |
 | `list_company_members` | Logs `err.message` directly | Goes through the same safe helper |
 | `src/db/client.ts` | Logs `pg` client errors by message | Leave as is, because connection errors carry no rows. Also add the database binding name, so a dedicated database's errors can be told apart |
 

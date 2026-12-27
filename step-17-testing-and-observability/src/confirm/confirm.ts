@@ -11,7 +11,7 @@ import { z } from "zod";
 import { DATA_NOTICE } from "../text";
 import { userStateFor } from "../state/user-state-stub";
 import type { Tenant } from "../tenant/tenant";
-import { safeLogFields, toolError } from "../tools/errors";
+import { safeLogFields, toolError } from "../answers/errors";
 import { bindingText, type Channel } from "./bind";
 import type { Confirmation } from "./shapes";
 

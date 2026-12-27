@@ -3,7 +3,7 @@ import { forTenant } from "../db/for-tenant";
 import { inSpan, whose } from "../spans";
 import { tenantEnvelope } from "../tenant/names";
 import type { Tenant } from "../tenant/tenant";
-import { databaseError, safeLogFields, toolError } from "../tools/errors";
+import { databaseError, safeLogFields, toolError } from "../answers/errors";
 import { ReportParamsSchema, yearsLabel } from "./params";
 import { recordRun } from "./store";
 

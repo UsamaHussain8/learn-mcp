@@ -4,7 +4,7 @@ import { inviteMember } from "../auth/members";
 import { confirmAction } from "../confirm/confirm";
 import { confirmationToken, HOW_TO_CONFIRM, orConfirmation } from "../confirm/shapes";
 import type { Tenant } from "../tenant/tenant";
-import { adminOnly, safeLogFields, toolError } from "./errors";
+import { adminOnly, safeLogFields, toolError } from "../answers/errors";
 import { checkWriteLimit } from "../state/rate-limit";
 import { needsAdmin } from "./scopes";
 

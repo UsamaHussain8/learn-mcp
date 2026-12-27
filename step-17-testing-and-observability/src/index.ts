@@ -12,7 +12,7 @@ import { handleDeadLetterBatch, handleImportBatch } from "./imports/consumer";
 import { createServer } from "./server";
 import { takeRequestSlot } from "./state/rate-limit";
 import { grantedScopes, parseClaims, resolveTenant, tenantFromAuthInfo, toAuthInfo, withoutCredentials } from "./tenant/tenant";
-import { safeLogFields } from "./tools/errors";
+import { safeLogFields } from "./answers/errors";
 
 // The per-user Durable Object class (step 11). The runtime finds the class
 // through the entry module's exports, and cloudflare.config.ts declares it

@@ -1,4 +1,5 @@
 import type { Db } from "../db/client.ts";
+import { scanUntilEnough } from "../db/tenant.ts";
 import { BGE_M3, TEST_EMBEDDER, toVectorLiteral } from "./embed.ts";
 
 // Search by meaning, for one company (book lessons 19.13 to 19.15).
@@ -70,13 +71,8 @@ export async function nearestPolicies(db: Db, orgId: string, model: string, ques
     return { status: "model_mismatch", stored: models.rows.map((r) => r.embedding_model) };
   }
 
-  // If the planner uses the HNSW index (db/migrations/0011), keep scanning
-  // until k of THIS company's passages are found, nearest first. Without it,
-  // the index hands back its 40 nearest from all companies, the company
-  // filter removes the others, and a small company can get none back and
-  // abstain wrongly. For this transaction only, like the company setting.
-  // Needs pgvector 0.8 or later (Neon has it).
-  await db.query("SELECT set_config('hnsw.iterative_scan', 'strict_order', true)");
+  // So a small company isn't crowded out of the index by larger ones.
+  await scanUntilEnough(db);
 
   // The nearest passages first. ORDER BY the distance itself, with a LIMIT,
   // is the shape the vector index serves.

@@ -5,7 +5,7 @@ import { WRITE_METHODS } from "../auth/scopes";
 import { hideSecrets, safeLogFields, safeText } from "../safe-log";
 import type { Tenant } from "../tenant/tenant";
 import { inSpan, whose } from "../spans";
-import { ERROR_KEY, type ErrorType, RESULT_KEY } from "../tools/errors";
+import { ERROR_KEY, type ErrorType, RESULT_KEY } from "../answers/errors";
 import { audit, type AuditResult } from "./audit";
 
 // The one place every tool call passes on its way in and out, so no tool can

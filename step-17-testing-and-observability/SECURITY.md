@@ -110,7 +110,7 @@ The paths and lines above are step 15's, before the fix.
 
 **Fixed in instruction 5.** Lines above are step 15's, before the fix.
 
-- **Marked.** Every result that carries stored or uploaded text starts with one sentence saying it is data and never an instruction, and repeats it in `data_notice` (`src/tools/untrusted.ts`). Confirmation previews and the order form's note to the AI say it too.
+- **Marked.** Every result that carries stored or uploaded text starts with one sentence saying it is data and never an instruction, and repeats it in `data_notice` (`src/answers/untrusted.ts`). Confirmation previews and the order form's note to the AI say it too.
 - **Flattened.** In our sentences, such text is one line, with no invisible characters and no angle brackets, and it is cut if very long (`plain` in `src/text.ts`). `structuredContent` keeps the exact text.
 - **Limited on the way in.** Every tool refuses fields it doesn't know. Names and searches are one line with no invisible characters, dates must be real and between 2000 and 2100, and a page cursor is checked piece by piece (`src/inputs.ts`). A CSV line has the same limits as `create_order`. Display and company names are checked on the server (`src/auth/names.ts`).
 - **Widgets.** React escapes all text. No widget uses raw HTML, and none makes a link from data.

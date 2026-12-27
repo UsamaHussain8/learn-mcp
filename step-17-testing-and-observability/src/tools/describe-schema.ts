@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
 import { describeSchema } from "../sales/schema";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 const Input = z.strictObject({});

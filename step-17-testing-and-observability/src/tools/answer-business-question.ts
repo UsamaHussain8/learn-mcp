@@ -1,13 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import type { Tenant } from "../tenant/tenant";
 import { forTenant } from "../db/for-tenant";
 import { answerQuestion, QUESTION_NAMES, QUESTIONS, type Row } from "../sales/questions";
 import { CurrencyField } from "../settings/currencies";
 import { type Currency, currencyFor } from "../settings/settings";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { needsRead } from "./scopes";
 
 const Input = z.strictObject({

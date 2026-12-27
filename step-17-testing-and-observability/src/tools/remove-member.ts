@@ -1,12 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, noted, withNotice } from "./untrusted";
+import { dataResult, noted, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { removeMember } from "../auth/members";
 import { confirmAction } from "../confirm/confirm";
 import { Confirmation, confirmationToken, HOW_TO_CONFIRM } from "../confirm/shapes";
 import type { Tenant } from "../tenant/tenant";
-import { adminOnly, safeLogFields, toolError } from "./errors";
+import { adminOnly, safeLogFields, toolError } from "../answers/errors";
 import { checkWriteLimit } from "../state/rate-limit";
 import { needsAdmin } from "./scopes";
 

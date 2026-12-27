@@ -43,6 +43,19 @@ export async function inTenant<T>(db: Db, ctx: TenantContext, work: (db: Db) => 
   }
 }
 
+// For a vector search: if the planner uses the HNSW index (db/migrations/0011),
+// keep scanning until enough of THIS company's passages are found, nearest
+// first. Without it, the index hands back its 40 nearest from all companies,
+// the company filter removes the others, and a small company can get none back
+// and abstain wrongly. Needs pgvector 0.8 or later (Neon has it).
+//
+// It says nothing about who the company is. It lives here so that no other
+// file ever needs set_config (ARCHITECTURE.md). Like the company setting, it
+// lasts for this transaction only, so call it inside one.
+export async function scanUntilEnough(db: Db): Promise<void> {
+  await db.query("SELECT set_config('hnsw.iterative_scan', 'strict_order', true)");
+}
+
 // Opens a connection to connectionString and runs work in one transaction
 // acting for one company. The Node scripts call this with the owner's string;
 // tools call forTenant (src/db/for-tenant.ts), which supplies Hyperdrive's.

@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { dataResult, noted, withNotice } from "./untrusted";
+import { dataResult, noted, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { confirmAction } from "../confirm/confirm";
 import { confirmationToken, HOW_TO_CONFIRM, orConfirmation } from "../confirm/shapes";
@@ -7,7 +7,7 @@ import { forTenant } from "../db/for-tenant";
 import { PLAYBOOK_LIMITS, Playbook, PlaybookPatch, AT_LEAST_ONE, PlaybookPatchFields, readPlaybook } from "../playbook/playbook";
 import { updateCompanyPlaybook } from "../playbook/store";
 import type { Tenant } from "../tenant/tenant";
-import { adminOnly, databaseError } from "./errors";
+import { adminOnly, databaseError } from "../answers/errors";
 import { checkWriteLimit } from "../state/rate-limit";
 import { needsAdmin } from "./scopes";
 

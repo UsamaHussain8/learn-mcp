@@ -4,7 +4,7 @@ import type { Db } from "../db/client";
 import { forTenant } from "../db/for-tenant";
 import { tenantKey } from "../tenant/names";
 import type { Tenant } from "../tenant/tenant";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 import { CURRENCIES, type Currency } from "./currencies";
 
 // Each company's own settings (db/migrations/0008_company_settings.sql), read

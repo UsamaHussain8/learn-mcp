@@ -6,7 +6,7 @@ import { forTenant } from "../db/for-tenant";
 import { MonthlySalesTarget, readPlaybook } from "../playbook/playbook";
 import { CURRENCIES, getCompanySettings, readSettings, Settings, updateCompanySettings } from "../settings/settings";
 import type { Tenant } from "../tenant/tenant";
-import { adminOnly, databaseError } from "./errors";
+import { adminOnly, databaseError } from "../answers/errors";
 import { checkWriteLimit } from "../state/rate-limit";
 import { needsAdmin, needsRead } from "./scopes";
 

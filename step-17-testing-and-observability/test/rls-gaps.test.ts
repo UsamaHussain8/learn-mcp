@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { withDb } from "../src/db/client";
 import { withTenant } from "../src/db/tenant";
 import { BUSINESS_TABLES } from "../src/sales/schema";
-import { safeLogFields } from "../src/tools/errors";
+import { safeLogFields } from "../src/answers/errors";
 
 // Row-level security is on, and the gaps it leaves are closed (book lessons
 // 19.8 and 19.10). Each test reads the truth from Postgres itself.

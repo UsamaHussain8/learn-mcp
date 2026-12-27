@@ -3,7 +3,7 @@ import { type Skill, type SkillSource, skillEntry } from "@modelcontextprotocol/
 import { getCompanyPlaybook } from "../playbook/store";
 import { getCompanySettings } from "../settings/settings";
 import type { Tenant } from "../tenant/tenant";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 import { PLAYBOOK_SKILL_NAME, renderPlaybookSkill } from "./playbook-skill";
 // Each skill's files, bundled into the Worker as text at build time (Vite's
 // ?raw import). A Worker has no file system to read them from at run time.

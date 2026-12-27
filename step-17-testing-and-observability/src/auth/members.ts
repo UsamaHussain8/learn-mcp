@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { userStateFor } from "../state/user-state-stub";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 import type { Tenant } from "../tenant/tenant";
 import { auth } from "./auth";
 import { findMemberByEmail, findPendingInvitation } from "./companies";

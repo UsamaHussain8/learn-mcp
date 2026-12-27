@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { safeLogFields, toolError } from "../tools/errors";
+import { safeLogFields, toolError } from "../answers/errors";
 import type { Tenant } from "../tenant/tenant";
 import type { RateKind } from "./user-state";
 import { userStateFor } from "./user-state-stub";
@@ -30,8 +30,18 @@ const LIMITS = {
   request: { setting: "REQUESTS_PER_MINUTE", standard: 120 },
 } as const satisfies Record<RateKind, { setting: keyof Env; standard: number }>;
 
+type LimitSettings = Partial<Record<(typeof LIMITS)[RateKind]["setting"], string>>;
+
+// The three settings by name, and never env itself, which also holds every
+// secret (ARCHITECTURE.md, rule 3).
+const limitSettings = (): LimitSettings => ({
+  WRITE_CALLS_PER_MINUTE: env.WRITE_CALLS_PER_MINUTE,
+  SEARCH_CALLS_PER_MINUTE: env.SEARCH_CALLS_PER_MINUTE,
+  REQUESTS_PER_MINUTE: env.REQUESTS_PER_MINUTE,
+});
+
 /** The limit for one kind of call, read from its setting. */
-export function limitFor(kind: RateKind, settings: Partial<Record<(typeof LIMITS)[RateKind]["setting"], string>> = env): number {
+export function limitFor(kind: RateKind, settings: LimitSettings = limitSettings()): number {
   const n = Number(settings[LIMITS[kind].setting]);
   return Number.isInteger(n) && n > 0 ? n : LIMITS[kind].standard;
 }

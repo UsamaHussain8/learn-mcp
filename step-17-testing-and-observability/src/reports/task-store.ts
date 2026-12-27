@@ -6,7 +6,7 @@ import { forTenant } from "../db/for-tenant";
 import { inSpan, whose } from "../spans";
 import { tenantEnvelope, tenantObjectName } from "../tenant/names";
 import type { Tenant } from "../tenant/tenant";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 import { CONFIRMATION_EVENT, CONFIRMATION_STEP, type ConfirmationEvent, ConfirmationEventSchema, yearsLabel } from "./params";
 import { describeRun, type LoadedReport, loadReport, progressOf, reportResult } from "./status";
 import { cancelRun, moveStep, type RunRecord } from "./store";

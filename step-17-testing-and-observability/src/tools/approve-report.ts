@@ -11,7 +11,7 @@ import { APPROVAL_EVENT, type ApprovalEvent, ApprovalEventSchema, yearsLabel } f
 import { type CompanyRun, readCompanyRun, readReport, type SavedReportRecord } from "../reports/store";
 import { checkWriteLimit } from "../state/rate-limit";
 import type { Tenant } from "../tenant/tenant";
-import { adminOnly, databaseError, safeLogFields, toolError } from "./errors";
+import { adminOnly, databaseError, safeLogFields, toolError } from "../answers/errors";
 import { needsAdmin } from "./scopes";
 
 // approve_report (step 13): a company admin approves a saved sales report,

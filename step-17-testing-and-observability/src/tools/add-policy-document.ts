@@ -1,17 +1,16 @@
-import { env } from "cloudflare:workers";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, noted, withNotice } from "./untrusted";
+import { dataResult, noted, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { VISIBLE_TEXT_MESSAGE, visibleText } from "../inputs";
 import { confirmAction } from "../confirm/confirm";
 import { Confirmation, confirmationToken, HOW_TO_CONFIRM } from "../confirm/shapes";
 import { forTenant } from "../db/for-tenant";
-import { embedderFor } from "../retrieval/embed";
+import { workerEmbedder } from "../retrieval/worker-embedder";
 import { MAX_DOCUMENT_CHARACTERS, MAX_RULES, PolicyFormatError, type PolicyDocument, splitPolicy } from "../retrieval/split";
 import { embedPolicyDocument, storedPolicyDocument, storePolicyDocument } from "../retrieval/store";
 import type { Tenant } from "../tenant/tenant";
-import { adminOnly, databaseError, toolError } from "./errors";
+import { adminOnly, databaseError, toolError } from "../answers/errors";
 import { embeddingError } from "./search-errors";
 import { checkWriteLimit } from "../state/rate-limit";
 import { needsAdmin } from "./scopes";
@@ -115,7 +114,7 @@ export function registerAddPolicyDocument(server: McpServer, tenant: Tenant): vo
       }
 
       // Embed first, outside the transaction: if the model fails, nothing changes.
-      const embedder = embedderFor(env);
+      const embedder = workerEmbedder();
       let vectors: number[][];
       try {
         vectors = await embedPolicyDocument(doc, embedder);

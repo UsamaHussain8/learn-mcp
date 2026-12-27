@@ -1,15 +1,14 @@
-import { env } from "cloudflare:workers";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dataResult, withNotice } from "./untrusted";
+import { dataResult, withNotice } from "../answers/untrusted";
 import { plain } from "../text";
 import { oneLine } from "../inputs";
 import { forTenant } from "../db/for-tenant";
-import { embedderFor } from "../retrieval/embed";
+import { workerEmbedder } from "../retrieval/worker-embedder";
 import { searchPolicies } from "../retrieval/search";
 import { checkSearchLimit } from "../state/rate-limit";
 import type { Tenant } from "../tenant/tenant";
-import { databaseError } from "./errors";
+import { databaseError } from "../answers/errors";
 import { embeddingError, modelMismatch } from "./search-errors";
 import { needsRead } from "./scopes";
 
@@ -81,7 +80,7 @@ export function registerSearchSalesPolicy(server: McpServer, tenant: Tenant): vo
       // First: each search is a paid call to Workers AI.
       const limited = await checkSearchLimit(tenant, "search_sales_policy");
       if (limited) return limited;
-      const embedder = embedderFor(env);
+      const embedder = workerEmbedder();
       // Embed outside the transaction, so no connection waits on the model.
       let vector: number[];
       try {

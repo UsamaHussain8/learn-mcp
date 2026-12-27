@@ -9,7 +9,7 @@ import type { QueueMessage } from "../imports/consumer";
 import { userStateFor } from "../state/user-state-stub";
 import { currentRole, type Role } from "../tenant/tenant";
 import { routeFromSharedDatabase } from "../tenant/tier";
-import { safeLogFields } from "../tools/errors";
+import { safeLogFields } from "../answers/errors";
 import type { SavedEvent } from "./outbox";
 import { markPublished, readEvent, readUnpublished } from "./outbox";
 import { type DeliverMessage, type EventMessage, EventMessageSchema, newWebhookId, publishMessage, sendEventMessages } from "./messages";
