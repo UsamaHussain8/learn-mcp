@@ -60,6 +60,48 @@ FAIL 4a. Only src/db/client.ts imports the database driver
 1 break(s) of ARCHITECTURE.md. Fix the code, or ask the owner to change the rule. Never do both in one commit.
 ```
 
+### CI (27 December 2026)
+
+[The workflow](../.github/workflows/step-17-ci.yml) runs on every push, as two jobs: the architecture check, and the type check with the whole test suite.
+
+| Choice | Why |
+| --- | --- |
+| The tests use a Postgres that starts inside the GitHub job, not Neon | No secrets in a public fork, and no Neon storage used. It has the live versions: Postgres 18 and pgvector 0.8.7 |
+| The tests' database owner is not a superuser | It has the same rights as Neon's owner, so a missing right still shows |
+| The architecture check is its own job | It answers in seconds, whatever the tests do |
+
+**The first run found a real bug.** 942 of 943 tests passed. "Shows the newest import" failed, though it had always passed on my computer.
+
+- **Cause:** the query returned `created_at` as text, cut to whole seconds, and then sorted by that text instead of the real time. Two imports from the same second tied, and the older one could win. On my computer each step takes longer than a second, because Neon is far away, so the tie never happened. In CI the database is next to the tests.
+- **Fix:** `ORDER BY imports.created_at`. The report status query had the same mistake and is fixed too.
+- **Proof:** `test/newest-first.test.ts` puts five rows in one second. Both tests fail on the old queries and pass on the new ones.
+
+### What the live logs and traces showed (27 December 2026)
+
+I asked Claude (shared database) and ChatGPT (dedicated database) the same three questions.
+
+| Tool | Claude | ChatGPT |
+| --- | --- | --- |
+| `list_orders` | 81 ms | 1,682 ms |
+| `get_sales_summary` | 30 to 83 ms | 1,126 ms |
+| `search_sales_policy` | 357 to 558 ms | 1,678 ms |
+
+**Why ChatGPT was slower:** in the traces, its calls ran in Auckland and Claude's ran in Virginia, where Neon is. One database transaction took about 900 ms from Auckland and about 50 ms from Virginia. So the likely cause is distance, not the dedicated database.
+
+**One report, followed by its `requestId`** from the tool call into the Workflow:
+
+| Time (UTC) | What happened |
+| --- | --- |
+| 16:06:56 | `start_sales_report` is `denied`, `missing_scope`: Claude had not been allowed to write yet |
+| 16:08:19 | After I allowed it, the call is `ok` in 1,288 ms. `workflow.start` took 991 ms of that |
+| 16:08:22 to 16:08:25 | Five `workflow.step` spans: check access 485 ms, measure report 487 ms, read orders 505 ms, compute totals 0 ms, save report 615 ms |
+| 16:08:25 to 16:09:43 | Waiting for approval |
+| 16:08:58 | `approve_report` is `denied`, `missing_scope`: approving needs its own permission |
+| 16:09:29 | `approve_report` is `asked`: it wants my confirmation |
+| 16:09:43 | `approve_report` is `ok`, and `publish report` takes 697 ms |
+
+None of these is an error. The log shows the server refusing and asking, as it should.
+
 ## Practice
 
 Practice:
