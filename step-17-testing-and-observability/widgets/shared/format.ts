@@ -35,6 +35,11 @@ export function formatMoney(amount: number | string, currency: string = FALLBACK
   }
 }
 
+/** The label beside a ranked bar: the whole amount, never "169K", because it answers "how much each?" and a phone can't hover for more. */
+export function barLabel(revenue: number, sharePct: number, currency: string): string {
+  return `${formatMoney(revenue, currency)} · ${sharePct}%`;
+}
+
 const day = new Intl.DateTimeFormat("en-PK", {
   year: "numeric",
   month: "short",

@@ -5,7 +5,8 @@ import { copyDemoCompany } from "../src/db/seed";
 import { testEmbedder } from "../src/retrieval/embed";
 import { embedProductDescriptions } from "../src/retrieval/store";
 import { withTenant } from "../src/db/tenant";
-import { currencyOf, formatMoney } from "../widgets/shared/format";
+import { barLabel, currencyOf, formatMoney } from "../widgets/shared/format";
+import salesChartSource from "../widgets/sales-chart/SalesChart.tsx?raw";
 import { callConfirmed, callTool, type ToolResult } from "./mcp";
 import { type SignedIn, signUpAndConnect } from "./oauth";
 
@@ -107,5 +108,15 @@ describe("the widgets' money formatter", () => {
     expect(pkrText).toMatch(/125,000/);
     expect(usdText).not.toBe(pkrText);
     expect(formatMoney(125000)).toBe(pkrText);
+  });
+
+  // The browser check of step 17 found 168,960 shown as "169K" beside its bar.
+  it("writes the whole amount beside a ranked bar, not a short form", () => {
+    expect(barLabel(168960, 14.2, "PKR")).toBe(`${formatMoney(168960, "PKR")} · 14.2%`);
+    expect(barLabel(168960, 14.2, "PKR")).toMatch(/168,960/);
+    expect(barLabel(1179500, 22.1, "PKR")).toMatch(/1,179,500/);
+    expect(barLabel(724500, 18.9, "PKR")).not.toMatch(/\d[KM]/);
+    // And the chart uses it.
+    expect(salesChartSource).toContain("{barLabel(r.revenue, r.share_pct, currency)}");
   });
 });

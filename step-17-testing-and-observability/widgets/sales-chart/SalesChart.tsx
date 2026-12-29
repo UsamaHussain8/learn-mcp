@@ -1,7 +1,7 @@
 import type { McpUiToolResultNotification } from "@modelcontextprotocol/ext-apps";
 // Types only: erased at build time, so no server code or Zod lands in the widget.
 import type { SalesSummaryResult } from "../../src/sales/shapes";
-import { currencyOf, formatMoney } from "../shared/format";
+import { barLabel, currencyOf, formatMoney } from "../shared/format";
 
 // get_sales_summary's result as a chart, drawn as plain SVG (no chart
 // library, which would add hundreds of KB to the widget):
@@ -37,7 +37,7 @@ export function monthLabel(ym: string): string {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-PK", { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-// Short money for axis labels: 1,250,000 -> "1.3M".
+// Short money for the monthly chart's scale only: 1,250,000 -> "1.3M".
 function compact(n: number): string {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
@@ -105,7 +105,7 @@ function RankedBars({ rows, currency }: { rows: Row[]; currency: string }) {
               <title>{`${r.group}: ${formatMoney(r.revenue, currency)} (${r.share_pct}%)`}</title>
             </rect>
             <text className="sr-axis" x={width - 4} y={top + 17} textAnchor="end">
-              {`${compact(r.revenue)} · ${r.share_pct}%`}
+              {barLabel(r.revenue, r.share_pct, currency)}
             </text>
           </g>
         );
