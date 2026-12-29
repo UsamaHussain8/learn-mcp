@@ -540,7 +540,8 @@ describe("resources, prompts and note URIs", () => {
   // holding no data) and step 10's two skill files: the shared
   // monthly-sales-review and the caller's own company-playbook, whose URI is
   // the same for everyone. So listing resources must return exactly those,
-  // and nothing of another company's; the only template is the skills one;
+  // and nothing of another company's; the only templates are the one for earlier
+  // widget addresses (the same HTML for everyone) and the skills one;
   // the playbook must be the caller's own; and prompts, notes and any other
   // URI, including a playbook URI with another company in it, must fail.
   const uris = (v: Company) => [
@@ -563,7 +564,7 @@ describe("resources, prompts and note URIs", () => {
       expect(listed.result?.resources.map((r) => r.uri).sort()).toEqual(RESOURCE_URIS);
       expect(leakOf(v, listed)).toBeUndefined();
       const templates = await rpc<{ resourceTemplates?: { uriTemplate: string }[] }>("resources/templates/list", {}, 2, a.user.accessToken);
-      expect((templates.result?.resourceTemplates ?? []).map((t) => t.uriTemplate)).toEqual([`${SKILLS_BASE_URI}{+path}`]);
+      expect((templates.result?.resourceTemplates ?? []).map((t) => t.uriTemplate).sort()).toEqual([`${SKILLS_BASE_URI}{+path}`, "ui://stockroom/{+path}"].sort());
       expect(leakOf(v, templates)).toBeUndefined();
 
       // The playbook skill, through every method, is the caller's own.

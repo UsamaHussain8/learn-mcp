@@ -21,11 +21,11 @@ beforeAll(async () => {
 type ListedTool = { name: string; _meta?: { ui?: { resourceUri?: string } } };
 
 describe("list_orders and the OrdersTable widget", () => {
-  it("points list_orders at ui://stockroom/orders-table.html", async () => {
+  it("points list_orders at the orders table, at an address with its version", async () => {
     const reply = await rpc<{ tools: ListedTool[] }>("tools/list", {}, 1, sana.accessToken);
     const tool = reply.result!.tools.find((t) => t.name === "list_orders");
     expect(tool?._meta?.ui?.resourceUri).toBe(WIDGET_URIS.ordersTable);
-    expect(WIDGET_URIS.ordersTable).toBe("ui://stockroom/orders-table.html");
+    expect(WIDGET_URIS.ordersTable).toMatch(/^ui:\/\/stockroom\/[0-9a-f]{12}\/orders-table\.html$/);
   });
 
   it("links exactly the four widget tools, each to its own widget", async () => {

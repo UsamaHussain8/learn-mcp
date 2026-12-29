@@ -1,5 +1,5 @@
 import { RESOURCE_MIME_TYPE, registerAppResource } from "@modelcontextprotocol/ext-apps/server";
-import type { McpServer } from "@modelcontextprotocol/server";
+import { type McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 // Each widget's single, self-contained HTML file, built by
 // `npm run build:widgets` (scripts/build-widgets.ts) and bundled into the
 // Worker as text. Nothing is fetched at run time.
@@ -8,14 +8,25 @@ import ordersTableHtml from "../../dist-widgets/orders-table.html?raw";
 import salesChartHtml from "../../dist-widgets/sales-chart.html?raw";
 import taskStatusHtml from "../../dist-widgets/task-status.html?raw";
 
+const BASE_URI = "ui://stockroom/";
+
+// ui://stockroom/<version>/<file>. The version is the hash the build stamped
+// into the HTML. Hosts may keep a widget they have read under its address, so a
+// changed widget needs a new one, or people go on seeing the old widget.
+function versionedUri(file: string, html: string): string {
+  const version = /<meta name="widget-version" content="([0-9a-f]{12})"/.exec(html)?.[1];
+  if (!version) throw new Error(`${file} has no version. Run npm run build:widgets.`);
+  return `${BASE_URI}${version}/${file}`;
+}
+
 // The ui:// address of each widget. A tool points at one of these in its
 // _meta.ui.resourceUri, and the host reads the resource to render the widget.
 export const WIDGET_URIS = {
-  ordersTable: "ui://stockroom/orders-table.html",
-  salesChart: "ui://stockroom/sales-chart.html",
-  orderForm: "ui://stockroom/order-form.html",
-  taskStatus: "ui://stockroom/task-status.html",
-} as const;
+  ordersTable: versionedUri("orders-table.html", ordersTableHtml),
+  salesChart: versionedUri("sales-chart.html", salesChartHtml),
+  orderForm: versionedUri("order-form.html", orderFormHtml),
+  taskStatus: versionedUri("task-status.html", taskStatusHtml),
+};
 
 // The name and description are for hosts that show resources to the user or
 // the model. Which widget appears is decided by the tool the model calls.
@@ -63,4 +74,19 @@ export function registerWidgetResources(server: McpServer): void {
       }),
     );
   }
+
+  // Earlier addresses, for an old chat or a host whose saved tool list still
+  // names one: any version of a known file gets today's widget, so it opens
+  // instead of failing. Anything else is not found.
+  server.registerResource(
+    "Earlier widget versions",
+    new ResourceTemplate(`${BASE_URI}{+path}`, { list: undefined }),
+    { description: "A widget at an address from an earlier version of this server.", mimeType: RESOURCE_MIME_TYPE },
+    async (uri) => {
+      const file = /^ui:\/\/stockroom\/(?:[0-9a-f]{12}\/)?([a-z-]+\.html)$/.exec(uri.href)?.[1];
+      const widget = file && WIDGETS.find((w) => w.uri.endsWith(`/${file}`));
+      if (!widget) throw new ResourceNotFoundError(uri.href);
+      return { contents: [{ uri: uri.href, mimeType: RESOURCE_MIME_TYPE, text: widget.html, _meta: { ui: { csp: {} } } }] };
+    },
+  );
 }

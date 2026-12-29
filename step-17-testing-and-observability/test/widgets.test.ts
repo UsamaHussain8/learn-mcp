@@ -33,4 +33,30 @@ describe("widget resources", () => {
       expect(new TextEncoder().encode(html).byteLength).toBeLessThan(MAX_BYTES);
     });
   }
+
+  // Claude went on showing the old chart after a deployment, because the new
+  // one had the same address. The version in the address is the file's own hash.
+  it("puts the version stamped in each widget's HTML in its address", async () => {
+    for (const uri of Object.values(WIDGET_URIS)) {
+      const reply = await rpc<{ contents: Contents[] }>("resources/read", { uri });
+      const version = /^ui:\/\/stockroom\/([0-9a-f]{12})\/[a-z-]+\.html$/.exec(uri)?.[1];
+      expect(version, uri).toBeDefined();
+      expect(reply.result?.contents[0]?.text).toContain(`<meta name="widget-version" content="${version}" />`);
+    }
+  });
+
+  it("still opens a widget at an earlier address, and nothing else", async () => {
+    const read = (uri: string) => rpc<{ contents: Contents[] }>("resources/read", { uri });
+    const today = (await read(WIDGET_URIS.salesChart)).result?.contents[0]?.text;
+    for (const uri of ["ui://stockroom/sales-chart.html", "ui://stockroom/000000000000/sales-chart.html"]) {
+      const [content] = (await read(uri)).result?.contents ?? [];
+      expect(content).toMatchObject({ uri, mimeType: MCP_APP_MIME });
+      expect(content?.text).toBe(today);
+    }
+    for (const uri of ["ui://stockroom/other.html", "ui://stockroom/x/sales-chart.html", "ui://stockroom/chart.html"]) {
+      const reply = await read(uri);
+      expect(reply.error, uri).toBeDefined();
+      expect(reply.result).toBeUndefined();
+    }
+  });
 });
