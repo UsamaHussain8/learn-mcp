@@ -90,15 +90,17 @@ If a prompt fails, note the tool it used instead. Those rows decide which descri
 
 ## Description changes for the fails
 
-Three prompts failed. s10's change is a proposal and is not in the code yet. The other two need no change now.
+Three prompts failed. s10's wording was changed on 30 December 2026 and has to be tried again in the apps. The other two need no change now.
 
 **s10, in all three apps.** Each app kept the item in the chat and called no tool, so the list would be lost with the chat. The automated run passed this prompt 3 of 3 with the same `add_to_draft` description, so the description alone may not be enough: an app may not look at our tools at all for a message like this. The server's instructions are the other place to say it.
 
-- Add to the server's instructions: "When the user gives the items of an order one by one, save each one with add_to_draft as it comes. Don't keep the list only in the chat."
-- Start `add_to_draft`'s description with: "Call this as soon as the user gives the first item of an order, even if more are coming."
+- Added to the server's instructions: "When the user gives the items of an order one by one, save each one with add_to_draft as it comes. Don't keep the list only in the chat."
+- `add_to_draft`'s description now starts with: "Call this as soon as the user gives the first item of an order, even if more are coming."
+
+Asked through the API, where the model always sees every tool, Claude Sonnet 5.6 chose `add_to_draft` 5 of 5 times with the old wording and 5 of 5 with the new. So the API can't show whether the change helps: only the apps can. Seven nearby prompts, asked twice each, still got the tools they got before.
 
 **m09, in ChatGPT: a known fail, left as it is.** ChatGPT added up the year itself instead of calling `generate_sales_report`. Its answer was right, because there are no 2025 sales, but no report was saved and no progress card appeared. The description already says what the tool is for: both Claude apps used it, and the automated run passed 3 of 3. One miss in one app isn't enough reason to change it. Ask again in step 18's cross-client test, for 2026, which has sales. If ChatGPT skips the tool again, start the description with: "Use this whenever the user asks for a sales report for a year. Don't write one yourself from other tools."
 
 **s04, in Claude Desktop.** It never called `list_recent_events`. The question doesn't mention sales or orders, and the same description worked in the other two apps, so no change is proposed.
 
-After a change: run `npm run evals` again, deploy, refresh the connector in each app, and repeat s10 and s12.
+Still to do: deploy, refresh the connector in each app, and repeat s10 and s12.

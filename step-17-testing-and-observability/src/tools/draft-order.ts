@@ -71,6 +71,7 @@ export function registerDraftOrderTools(server: McpServer, tenant: Tenant): void
     {
       title: "Add to the draft order",
       description:
+        "Call this as soon as the user gives the first item of an order, even if more are coming. " +
         "Build an order step by step, over several messages, before saving it: set the customer, add products and " +
         "quantities, or set the order date. Each call ADDS to the user's one draft, which is kept between messages " +
         "and conversations; a product already in the draft gets the new quantity added on. Customers and products " +
