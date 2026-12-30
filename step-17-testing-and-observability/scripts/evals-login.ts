@@ -2,16 +2,19 @@
 // Claude does: your browser opens, YOU sign in and approve, and the server
 // hands the token to this script on your own computer.
 //
-//   npm run evals:login
+//   npm run evals:login                the token for npm run evals
+//   npm run verify:login -- --as A     the token for npm run verify:oracle, as
+//   npm run verify:login -- --as B     the test user of Company A or Company B
 //
 // It asks for one scope, stockroom:read, so whatever the evals do, this token
 // can't change anything. It works for an hour, for the company you pick, and is
-// saved in .dev.vars.evals, which is git-ignored. It is never printed.
+// saved in .dev.vars.evals or .dev.vars.verify, both git-ignored. It is never printed.
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { SERVER_URL, TOKEN_FILE } from "./evals-server.ts";
+import { parseArgs, parseEnv } from "node:util";
+import { SERVER_URL, TOKEN_FILE, VERIFY_TOKEN_FILE } from "./evals-server.ts";
 
 const SCOPE = "stockroom:read";
 const WAIT_MINUTES = 5;
@@ -22,7 +25,22 @@ async function json<T>(response: Response, what: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Saves the token, keeping the other company's when there are two. */
+function save(as: string | undefined, token: string): string {
+  if (!as) {
+    writeFileSync(TOKEN_FILE, `# Read-only token for npm run evals. Git-ignored. Made by npm run evals:login.\nEVAL_MCP_TOKEN=${token}\n`);
+    return TOKEN_FILE;
+  }
+  const saved = { ...(existsSync(VERIFY_TOKEN_FILE) ? parseEnv(readFileSync(VERIFY_TOKEN_FILE, "utf8")) : {}), [`VERIFY_TOKEN_${as}`]: token };
+  const lines = Object.entries(saved).map(([name, value]) => `${name}=${value}`);
+  writeFileSync(VERIFY_TOKEN_FILE, `# Read-only tokens for npm run verify:oracle. Git-ignored. Made by npm run verify:login.\n${lines.join("\n")}\n`);
+  return VERIFY_TOKEN_FILE;
+}
+
 async function main(): Promise<void> {
+  const { as } = parseArgs({ options: { as: { type: "string" } } }).values;
+  if (as !== undefined && as !== "A" && as !== "B") throw new Error("--as must be A or B.");
+
   const meta = await json<{ registration_endpoint: string; authorization_endpoint: string; token_endpoint: string }>(
     await fetch(`${origin}/.well-known/oauth-authorization-server/api/auth`),
     "Reading the server's sign-in details",
@@ -76,6 +94,7 @@ async function main(): Promise<void> {
       resource: SERVER_URL,
     }).toString();
 
+    if (as) console.log(`Sign in as the test user of Company ${as}. If the browser is already signed in as the other user, paste the address into a private window instead.\n`);
     console.log(`Opening your browser to sign in to ${origin}.\nIf it doesn't open, paste this address into it:\n\n${authorize.href}\n`);
     if (process.platform === "win32") execFile("rundll32", ["url.dll,FileProtocolHandler", authorize.href]);
     else execFile(process.platform === "darwin" ? "open" : "xdg-open", [authorize.href], () => {});
@@ -88,8 +107,8 @@ async function main(): Promise<void> {
       }),
       "Getting the token",
     );
-    writeFileSync(TOKEN_FILE, `# Read-only token for npm run evals. Git-ignored. Made by npm run evals:login.\nEVAL_MCP_TOKEN=${token.access_token}\n`);
-    console.log(`Done: a read-only token is saved in ${TOKEN_FILE}, good for about ${Math.round((token.expires_in ?? 3600) / 60)} minutes.\nNow run: npm run evals`);
+    const file = save(as, token.access_token);
+    console.log(`Done: a read-only token is saved in ${file}, good for about ${Math.round((token.expires_in ?? 3600) / 60)} minutes.\n${as ? "When both companies are signed in, run: npm run verify:oracle" : "Now run: npm run evals"}`);
   } finally {
     clearTimeout(timer);
     listener.close();

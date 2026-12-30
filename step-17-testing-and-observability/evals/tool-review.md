@@ -10,9 +10,9 @@ Claude recommended the following 6 changes No tool was removed. The proposal and
 | --- | --- | --- | --- | --- |
 | 1 | Remove `start_sales_report` | `generate_sales_report` starts the same Workflow, and the model never picked this one | **Refused** | Kept. It is for apps without Tasks, step 14 asks to keep it, and an examiner may test it |
 | 2 | Drop revenue by month, top products and top customers from `answer_business_question` | `get_sales_summary` answers them too, with a chart | **Refused** | All ten questions kept. They belong to step 5 |
-| 3 | Return the monthly target from `get_company_settings` | "Have we hit our target?" failed, because no tool returned the target | **Accepted** | In the code, not yet deployed |
-| 4 | Say in `add_to_draft`'s description that its answer shows the whole draft | The model made two extra calls before adding an item | **Accepted** | In the code, not yet deployed |
-| 5 | Rename the setting `sales_threshold` to `large_order_from` | Easy to mix up with the `sales.threshold_reached` event, which is about the month's target | **Accepted** | In the code, not yet deployed. The database column and the event keep their names (see `NOTES.md`) |
+| 3 | Return the monthly target from `get_company_settings` | "Have we hit our target?" failed, because no tool returned the target | **Accepted** | Deployed on 27 December 2026 |
+| 4 | Say in `add_to_draft`'s description that its answer shows the whole draft | The model made two extra calls before adding an item | **Accepted** | Deployed on 27 December 2026 |
+| 5 | Rename the setting `sales_threshold` to `large_order_from` | Easy to mix up with the `sales.threshold_reached` event, which is about the month's target | **Accepted** | Deployed on 27 December 2026. The database column and the event keep their names (see `NOTES.md`) |
 | 6 | Remove `describe_schema` | It explains the database, which a sales manager doesn't ask about | **Refused** | Kept. It belongs to step 5 |
 
 The 30 prompts are 16 from a sales manager and 14 from staff. Each prompt's result is in [manual-pass.md](manual-pass.md), grouped by role.

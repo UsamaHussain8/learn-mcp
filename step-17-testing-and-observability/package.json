@@ -20,6 +20,8 @@
     "eval:retrieval:ci": "node scripts/eval-retrieval.ts --test-embedder --check",
     "evals": "node scripts/evals.ts",
     "evals:login": "node scripts/evals-login.ts",
+    "verify:login": "node scripts/evals-login.ts",
+    "verify:oracle": "node scripts/verify-oracle.ts",
     "build:widgets": "node scripts/build-widgets.ts",
     "check:skills": "node scripts/check-skills.ts"
   },
