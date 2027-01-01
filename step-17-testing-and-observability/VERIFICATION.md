@@ -2,7 +2,7 @@
 
 Written by Claude from the recorded results. The choices and the oracle answers are mine.
 
-The live server is `learn-mcp-step-17`, deployed on 29 December 2026 from commit 07226b1.
+The live server was `learn-mcp-step-17`, deployed on 29 December 2026 from commit 07226b1. On 31 December, commit db1c15b replaced it. It changes only wording: one sentence in `add_to_draft`'s description and two in the server's instructions. Level 1 and level 2 passed again on it ([CI run](https://github.com/UsamaHussain8/learn-mcp/actions/runs/52825385524)). Levels 3 and 4 were not repeated, because no calculation, query or widget changed.
 
 The level 4 comparison and the first browser check ran earlier that day, on the server as it was at d6afa90. They found the short labels described below. Since then, only the chart's labels and the widgets' addresses have changed, not the code that works out the figures. The three affected cases were checked again on 07226b1.
 

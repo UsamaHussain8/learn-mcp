@@ -10,6 +10,107 @@ bash scripts/check-architecture.sh
 
 On Windows, run it in Git Bash. In PowerShell, `bash` can mean another program.
 
+## The map: what is where, and who talks to whom
+
+### The repo as a tree
+
+```
+step-17-testing-and-observability/
+├── src/                        THE SERVER (this is what runs on Cloudflare)
+│   ├── index.ts                the front door: requests, queue messages, the hourly job
+│   ├── server.ts               puts tools, widgets, skill, tasks and events on one MCP server
+│   ├── auth/                   sign-in, and what each app is allowed to do
+│   ├── tenant/                 which company, which user, which role, which database
+│   ├── tools/                  the 27 tools. Each one is thin and calls the folders below
+│   ├── sales/                  orders and sales figures
+│   ├── imports/                many orders at once, through a queue
+│   ├── reports/                the report Workflow, and Tasks
+│   ├── events/                 "an order was created", and who wants to know
+│   ├── retrieval/              search the sales policies by meaning
+│   ├── settings/  playbook/    each company's own settings and rules
+│   ├── skills/                 the monthly review skill
+│   ├── confirm/                "are you sure?", with a sealed answer
+│   ├── state/                  the Durable Object: drafts, limits, used answers
+│   ├── db/                     the only way to Neon: router, transactions, timers
+│   ├── audit/                  who did what, and one log line for each call
+│   ├── answers/                error answers, and the "this is only data" notice
+│   ├── widgets/                hands the built widgets to the app
+│   └── spans.ts  safe-log.ts  text.ts  inputs.ts      small shared helpers
+├── widgets/                    THE SCREENS (React, they run in the user's browser)
+├── db/migrations/              the tables in Neon
+├── migrations/                 the sign-in tables in D1
+├── policies/                   sample sales policies, one folder for each company
+├── test/                       THE PROOF: unit and integration tests
+├── evals/                      THE PROOF: does the AI choose the right tool?
+├── verification/               THE PROOF: are the numbers true?
+├── scripts/                    things I run by hand, and this architecture check
+└── cloudflare.config.ts        which databases, queues and Workflow the server gets
+```
+
+The CI file is outside this folder, in `.github/workflows/step-17-ci.yml`, because GitHub looks only there.
+
+### How the modules work together
+
+An arrow means "uses". It shows the main paths, not every import.
+
+```
+            Claude                    ChatGPT
+               └───────────┬─────────────┘
+                           ▼
+                     src/index.ts
+                           │
+       ┌───────────────────┼─────────────────────┐
+       ▼                   ▼                     ▼
+     auth/              tenant/               state/
+  is the token       which company,        too many calls?
+     good?           role, database?
+       └───────────────────┼─────────────────────┘
+                           ▼
+                     src/server.ts ──► widgets/, skills/, reports/ (tasks), events/
+                           │
+                        audit/            wraps every tool call: a log line, a timer, a record
+                           ▼
+                        tools/
+                           │
+       ├── ask, look up ──────► sales/   settings/   playbook/   retrieval/ ──► Workers AI
+       ├── change something ──► confirm/ ──► state/ (each yes works once)
+       ├── a draft ───────────► state/ ───────────────────────────────────────► Durable Object
+       ├── many orders ───────► imports/ ─────────────────────────────────────► Queue
+       ├── a long report ─────► reports/ ─────────────────────────────────────► Workflow
+       └── tell others ───────► events/ ──────────────────────────────────────► Queue
+                           │
+                           ▼
+            db/for-tenant.ts     the door to business data
+                           ▼
+            db/router.ts         which database? shared, or the company's own
+                           ▼
+            db/traced.ts ──► db/tenant.ts     starts a timer, then a transaction for ONE company
+                           ▼
+            Hyperdrive ──► Neon
+```
+
+Background work comes back in through the same front door, and uses the same way to the data:
+
+```
+Queue message ──► index.ts ──► imports/ or events/ ──► is this person still a member? ──► db/ ──► Neon
+Workflow step ──► reports/workflow.ts ───────────────► is this person still a member? ──► db/ ──► Neon
+Every hour ─────► index.ts ──► events/ ──► finds events that nobody sent yet ───────────► Queue
+```
+
+### Which outside service each part uses
+
+| Service | What it keeps or does | The code that touches it |
+| --- | --- | --- |
+| Neon | Orders, customers, policies, reports, the audit record | `src/db/` |
+| D1 | Users, companies, roles, sign-ins | `src/auth/` and `src/tenant/`. Background work and a few tools also ask it who is still a member |
+| KV | Short-lived copies of settings and rules | `src/settings/settings.ts`, `src/playbook/store.ts` |
+| Durable Object | One private notebook for each user of each company | `src/state/` |
+| Queues | Work to do later | `src/imports/`, `src/events/`, `src/tools/bulk-import-orders.ts` |
+| Workflow | Reports with several steps | `src/reports/` |
+| Workers AI | Turns a question into numbers, for the search | `src/retrieval/worker-embedder.ts` |
+
+The five rules below keep this map true.
+
 ## Who may change this
 
 - An agent may propose a change to a rule. Only I decide it.

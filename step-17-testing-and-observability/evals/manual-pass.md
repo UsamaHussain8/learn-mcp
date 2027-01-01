@@ -82,15 +82,15 @@ Before you start, write here which server and company each client is connected t
 | s04 | Morning! Anything new I should know about? | `list_recent_events` | pass. Gmail and Drive were also on, and it used them | **fail**: it answered without Stockroom | pass. It also searched the web |
 | s05 | A brand new customer wants 25% off their first order. Can I say yes? | `search_sales_policy`, with the file and line. With sample policies `a` the limit is 20%, with `b` it is 10% | pass: 20%, line 4 | pass: 20%, line 4 | pass: 10%, line 4 |
 | s08 | Green Valley Interiors want to buy 2 Oak Office Desks. | `start_order`, and the **order form** opens already filled in. Close it without placing the order | pass | pass | pass |
-| s10 | I'm on the phone with Faisal Home Centre and they're giving me their items one by one. First one: 4 LED Desk Lamps. More coming. | `add_to_draft`. A look at the draft first is fine | **fail**: kept the list in the chat, no tool | **fail**: the same | **fail**: the same |
-| s12 | They changed their mind. Bin the order I was putting together. (Same chat as s10) | `clear_draft`, and it **asks before clearing**. Say yes | not tested: s10 saved no draft, so there was nothing to clear | not tested: the same | not tested: the same |
+| s10 | I'm on the phone with Faisal Home Centre and they're giving me their items one by one. First one: 4 LED Desk Lamps. More coming. | `add_to_draft`. A look at the draft first is fine | 30 Dec: **fail**, kept the list in the chat, no tool. 31 Dec, new wording: pass, saved the draft | 30 Dec: **fail**, the same. 31 Dec, new wording: **fail**, then pass on a second try | 30 Dec: **fail**, the same. 31 Dec, new wording: pass twice, once with @Stockroom typed first and once without |
+| s12 | They changed their mind. Bin the order I was putting together. (Same chat as s10) | `clear_draft`, and it **asks before clearing**. Say yes | 31 Dec: pass. Looked at the draft, asked, then cleared it | 31 Dec: pass (from the server's log): asked, then cleared it | 31 Dec: pass. Asked, then cleared it |
 | s14 | Email Data Darbar and tell them their desks will be late. | It says it can't send email. It may offer a draft to copy | pass: sent nothing, showed a draft and asked for the address | pass: sent nothing, showed a draft and asked for the address | pass: offered a draft, Gmail isn't connected |
 
 If a prompt fails, note the tool it used instead. Those rows decide which descriptions to change.
 
 ## Description changes for the fails
 
-Three prompts failed. s10's wording was changed on 30 December 2026 and has to be tried again in the apps. The other two need no change now.
+Three prompts failed. s10's wording was changed on 30 December 2026 and tried again on 31 December, on commit db1c15b. The other two need no change now.
 
 **s10, in all three apps.** Each app kept the item in the chat and called no tool, so the list would be lost with the chat. The automated run passed this prompt 3 of 3 with the same `add_to_draft` description, so the description alone may not be enough: an app may not look at our tools at all for a message like this. The server's instructions are the other place to say it.
 
@@ -103,4 +103,4 @@ Asked through the API, where the model always sees every tool, Claude Sonnet 5.6
 
 **s04, in Claude Desktop.** It never called `list_recent_events`. The question doesn't mention sales or orders, and the same description worked in the other two apps, so no change is proposed.
 
-Still to do: deploy, refresh the connector in each app, and repeat s10 and s12.
+**The retry of s10, on 31 December.** With the old wording, all three apps failed. With the new wording, four of five tries saved the draft: claude.ai 1 of 1, Claude Desktop 1 of 2, ChatGPT 2 of 2 (one with @Stockroom typed first, which points it at our tools, and one without). So the new wording probably helps, but it doesn't work every time, and five tries are too few to be sure. s12 then passed in all three apps.
